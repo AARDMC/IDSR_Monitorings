@@ -43,30 +43,103 @@
       padding: 0;
     }
 
-    /* HEADER - STICKY TOP */
+    /* HEADER - STICKY TOP (COLORFUL GRADIENT) */
     .top-header {
-      background: var(--card-bg); padding: 10px 16px; border-bottom: 2px solid var(--border-color);
-      display: flex; justify-content: space-between; align-items: center; 
-      position: sticky; top: 0; z-index: 1000; height: 75px; 
-      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+      position: sticky; top: 0; z-index: 1000; height: 75px;
+      padding: 10px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255,255,255,0.18);
+      background:
+        radial-gradient(1200px 220px at 10% -60%, rgba(255,255,255,0.30), transparent 60%),
+        radial-gradient(900px 260px at 90% 150%, rgba(16,185,129,0.55), transparent 62%),
+        linear-gradient(110deg, #1e3a8a 0%, #2563eb 36%, #0ea5e9 66%, #10b981 100%);
+      box-shadow: 0 8px 26px rgba(15,23,42,0.30);
     }
-    
-    .brand-container { display: flex; align-items: center; gap: 14px; }
-    .brand-logo { height: 48px; width: auto; object-fit: contain; }
-    
-    .brand-title { margin: 0; font-weight: 800; font-size: 1.25rem; color: #0f172a; line-height: 1.2; letter-spacing: -0.5px;}
-    .brand-subtitle { margin: 0; font-size: 0.75rem; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    /* decorative layer clipped to the header only (keeps controls from being cut off) */
+    .header-bg { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+    /* floating colour orbs for depth */
+    .header-bg::before, .header-bg::after {
+      content: ""; position: absolute; border-radius: 50%; filter: blur(26px);
+      pointer-events: none; z-index: 0; opacity: 0.6;
+    }
+    .header-bg::before { width: 220px; height: 220px; top: -120px; right: 20%; background: radial-gradient(circle, rgba(250,204,21,0.65), transparent 70%); }
+    .header-bg::after  { width: 260px; height: 260px; bottom: -160px; left: 6%;  background: radial-gradient(circle, rgba(56,189,248,0.70), transparent 70%); }
+    /* animated rainbow accent line */
+    .top-header .header-accent {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 2;
+      background: linear-gradient(90deg, #facc15, #f472b6, #38bdf8, #34d399, #facc15);
+      background-size: 300% 100%; animation: headerAccent 8s linear infinite;
+    }
+    @keyframes headerAccent { from { background-position: 0% 0; } to { background-position: 300% 0; } }
 
-    .controls-wrapper { display: flex; gap: 8px; align-items: center; }
-    
+    .brand-container { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
+    .brand-logo {
+      height: 56px; width: auto; object-fit: contain;
+      padding: 5px; border-radius: 12px; background: #ffffff;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+    }
+
+    .brand-title {
+      margin: 0; font-weight: 800; font-size: 1.25rem; color: #ffffff; line-height: 1.15;
+      letter-spacing: -0.4px; text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    }
+    .brand-subtitle {
+      margin: 0; font-size: 0.72rem; color: #d1fae5; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.2px;
+    }
+
+    .controls-wrapper { position: relative; z-index: 1; display: flex; gap: 10px; align-items: center; }
+    .controls-wrapper #weekLabel { color: #e0f2fe !important; font-weight: 600; }
+
+    /* generic form-select base kept for the rest of the app */
     .form-select { 
       font-size: 0.85rem; padding-top: 4px; padding-bottom: 4px; 
       padding-left: 10px; padding-right: 32px !important; 
       border-radius: 6px; font-weight: 600; height: 34px; 
       box-shadow: 0 1px 2px rgba(0,0,0,0.05); text-overflow: ellipsis;
     }
-    
+    /* glass selects inside the header */
+    .top-header .form-select {
+      height: 36px; border-radius: 10px; color: #ffffff !important;
+      border: 1px solid rgba(255,255,255,0.35);
+      background-color: rgba(15,23,42,0.32);
+      backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+      padding-left: 12px; padding-right: 34px !important;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+      background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 14px 10px;
+    }
+    .top-header .form-select:focus {
+      border-color: #ffffff; background-color: rgba(15,23,42,0.46);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.25);
+    }
+    .top-header .form-select option { color: #0f172a; background: #ffffff; }
+
+    /* generic button base kept for the rest of the app */
     .btn { font-size: 0.85rem; padding: 4px 10px; border-radius: 6px; font-weight: 600; height: 34px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);}
+
+    /* header action buttons */
+    .top-header .btn { height: 36px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+    .top-header .btn-reset {
+      color: #ffffff !important; background: rgba(15,23,42,0.30) !important;
+      border: 1px solid rgba(255,255,255,0.40) !important;
+      backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .top-header .btn-reset:hover { background: rgba(15,23,42,0.46) !important; color: #ffffff !important; transform: translateY(-1px); }
+    .top-header .btn-export {
+      color: #1f1300 !important; border: none;
+      background: linear-gradient(135deg, #fde68a 0%, #fbbf24 45%, #f59e0b 100%);
+      box-shadow: 0 6px 18px rgba(245,158,11,0.55), inset 0 1px 0 rgba(255,255,255,0.7);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .top-header .btn-export:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(245,158,11,0.7), inset 0 1px 0 rgba(255,255,255,0.8);
+      color: #1f1300 !important;
+    }
 
     /* KPI CONTAINER - STICKY BELOW HEADER */
     .kpi-container {
@@ -263,7 +336,7 @@
         padding: 12px 10px; gap: 10px; text-align: center; 
       }
       .brand-container { flex-direction: column; text-align: center; gap: 4px; }
-      .brand-logo { height: 42px; }
+      .brand-logo { height: 48px; }
       .brand-title { font-size: 1.1rem; }
       
       .controls-wrapper { 
@@ -361,6 +434,7 @@
 <body>
 
   <header class="top-header">
+    <div class="header-bg"><span class="header-accent"></span></div>
     <div class="brand-container">
       <img src="https://raw.githubusercontent.com/AARDMC/IDSR_Monitorings/main/Logo%20File%20AA.png" alt="AARDMC Logo" class="brand-logo">
       <div>
@@ -370,18 +444,18 @@
     </div>
     
     <div class="controls-wrapper">
-      <span id="weekLabel" class="text-muted fw-bold" style="font-size: 0.85rem;"></span>
-      <select class="form-select text-primary" id="weekDropdown" onchange="selectWeek(this.value)"></select>
+      <span id="weekLabel" class="fw-bold" style="font-size: 0.85rem;"></span>
+      <select class="form-select" id="weekDropdown" onchange="selectWeek(this.value)"></select>
       
-      <select class="form-select text-primary" id="subCityFilter" onchange="applyFilters()">
+      <select class="form-select" id="subCityFilter" onchange="applyFilters()">
         <option value="ALL" selected>Region Overview (All Sub Cities)</option>
       </select>
       
-      <button class="btn btn-light text-secondary border fw-bold shadow-sm d-flex align-items-center" type="button" onclick="resetDashboard()" title="Reset Filters & Search">
+      <button class="btn btn-reset fw-bold d-flex align-items-center" type="button" onclick="resetDashboard()" title="Reset Filters & Search">
         <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
       </button>
 
-      <button class="btn btn-primary d-flex align-items-center fw-bold shadow-sm" type="button" onclick="openExportModal()">
+      <button class="btn btn-export d-flex align-items-center fw-bold" type="button" onclick="openExportModal()">
         <i class="bi bi-cloud-arrow-down-fill me-2"></i> Export Data
       </button>
     </div>
