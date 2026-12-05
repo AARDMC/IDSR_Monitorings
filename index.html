@@ -2026,21 +2026,26 @@ function renderCBESTable() {
   </script>
 <!-- ===== PHEM THRESHOLD BUBBLES (add-on: delete this whole block to remove) ===== -->
 <style>
-  .phem-box { background:#fff; border-top:3px solid var(--warning); padding:10px; margin-top:8px; flex:0 0 auto; }
+  .phem-box { background:#fff; border-top:3px solid var(--warning); padding:10px; margin-top:8px; flex:0 0 auto; display:flex; flex-direction:column; max-height:260px; }
   .phem-title { font-weight:800; font-size:0.75rem; margin-bottom:2px; }
   .phem-note { font-size:0.66rem; color:#64748b; margin-bottom:8px; }
-  .phem-cloud { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
-  .phem-bubble { width:62px; height:62px; border-radius:50%; border:1px solid #cbd5e1; background:#f1f5f9; color:#64748b; padding:3px;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:0.58rem; font-weight:700; line-height:1.1; text-align:center; cursor:pointer; }
-  .phem-bubble b { font-size:0.95rem; }
-  .phem-bubble.action, .phem-bubble.alert, .phem-bubble.review { width:80px; height:80px; font-size:0.64rem; color:#fff; border:none; box-shadow:0 4px 10px rgba(15,23,42,0.25); }
+  .phem-cloud { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-content:flex-start; align-items:center; flex:1 1 auto; min-height:0; overflow-y:auto; padding:4px; }
+  .phem-bubble { width:50px; height:50px; border-radius:50%; border:1px solid #cbd5e1; background:#f1f5f9; color:#64748b; padding:3px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:0.5rem; font-weight:700; line-height:1.1; text-align:center; cursor:pointer; }
+  .phem-bubble b { font-size:0.82rem; }
+  .phem-bubble.action, .phem-bubble.alert, .phem-bubble.review { width:62px; height:62px; font-size:0.55rem; color:#fff; border:none; box-shadow:0 4px 10px rgba(15,23,42,0.25); }
   .phem-bubble.action { background:radial-gradient(circle at 30% 30%,#f87171,#b91c1c); animation:phemPulse 1.6s ease-in-out infinite; }
   .phem-bubble.alert  { background:radial-gradient(circle at 30% 30%,#fbbf24,#b45309); }
   .phem-bubble.review { background:radial-gradient(circle at 30% 30%,#60a5fa,#1d4ed8); }
   @keyframes phemPulse { 50% { transform:scale(1.08); } }
-  .phem-legend { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; font-size:0.62rem; margin-top:8px; }
+  .phem-legend { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; font-size:0.62rem; margin-top:6px; }
   .phem-legend i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:3px; }
-  @media (max-width:768px) { .phem-box { width:300px; max-height:260px; overflow-y:auto; margin-top:0; } }
+  .phem-box.compact { padding:4px 8px; }
+  .phem-box.compact .phem-note, .phem-box.compact .phem-legend { display:none; }
+  .phem-box.compact .phem-cloud { flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto; overflow-y:hidden; }
+  .phem-box.compact .phem-bubble { flex:0 0 auto; }
+  .phem-box.compact .phem-bubble.action, .phem-box.compact .phem-bubble.alert, .phem-box.compact .phem-bubble.review { width:56px; height:56px; }
+  @media (max-width:768px) { .phem-box { width:300px; max-height:260px; margin-top:0; } }
 </style>
 <script>
 (function () {
@@ -2122,12 +2127,27 @@ function renderCBESTable() {
     box.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => bootstrap.Popover.getOrCreateInstance(el));
   }
 
+  // Limit the panel so its bottom lines up with the bottom of the table currently on screen
+  function fit() {
+    const box = document.getElementById('phemBox');
+    const card = document.querySelector('#mainDataContainer .tab-pane.active > .bg-white');
+    if (!box || !card || window.innerWidth <= 768 || !box.offsetParent) return;
+    const room = card.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+    box.classList.toggle('compact', room < 200);                    // little room: one row that scrolls sideways
+    box.style.maxHeight = Math.max(96, Math.floor(room)) + 'px';
+  }
   const main = document.getElementById('mainDataContainer');
+  const sizes = new ResizeObserver(fit);
+  function watch() { sizes.disconnect(); main.querySelectorAll('.tab-pane > .bg-white').forEach(c => sizes.observe(c)); fit(); }
+  document.addEventListener('shown.bs.tab', watch);
+  window.addEventListener('resize', fit);
   new MutationObserver(() => {
     document.querySelectorAll('.popover').forEach(p => p.remove());
     render();
+    watch();
   }).observe(main, { childList: true });
   render();
+  watch();
 })();
 </script>
 <!-- ===== END PHEM THRESHOLD BUBBLES ===== -->
