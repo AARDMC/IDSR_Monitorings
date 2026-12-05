@@ -276,7 +276,7 @@
       .kpi-container { position: relative; top: auto; padding: 10px; }
       .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
       .kpi-card { width: 100%; min-width: 0; padding: 12px 10px; flex: auto; }
-      .kpi-card:last-child { grid-column: 1 / -1; } /* Alerts card spans full width */
+      .kpi-card:last-child:nth-child(odd) { grid-column: 1 / -1; } /* Span full width only when it would be alone on the row */
       .kpi-label { font-size: 0.7rem; white-space: normal; line-height: 1.2; margin-bottom: 4px; }
       
       .main-workspace { padding: 10px; }
@@ -406,8 +406,12 @@
         <span class="kpi-value" id="kpiTimeliness">0%</span>
       </div>
       <div class="kpi-card alerts">
-        <span class="kpi-label"><i class="bi bi-exclamation-triangle-fill me-1"></i>Alerts / Deaths</span>
+        <span class="kpi-label"><i class="bi bi-exclamation-triangle-fill me-1"></i>Deaths</span>
         <span class="kpi-value" id="kpiAlerts">0</span>
+      </div>
+      <div class="kpi-card" id="kpiRareZeroCard" style="background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);">
+        <span class="kpi-label"><i class="bi bi-journal-check me-1"></i>Rare / Zero Reports</span>
+        <span class="kpi-value" id="kpiRareZero">0</span>
       </div>
 
       <div class="d-flex flex-column justify-content-center gap-1" style="min-width: 165px; flex: 0 0 auto;">
@@ -987,7 +991,7 @@
 
       let dContent = '<span class="text-muted">-</span>';
       if (row.TotalDeaths > 0) {
-         let dTooltip = `<strong class='text-danger d-block pb-1 mb-2 border-bottom border-secondary'>Alerts / Deaths</strong>`;
+         let dTooltip = `<strong class='text-danger d-block pb-1 mb-2 border-bottom border-secondary'>Deaths</strong>`;
          if(row.DeathDetails) row.DeathDetails.forEach(d => { dTooltip += `<div style='font-size:0.85rem; color:#ef4444; margin-bottom:4px;'><strong>${d.facility}:</strong> ${d.disease} (${d.count})</div>`; });
          let safeDHtml = dTooltip.replace(/"/g, '&quot;');
          dContent = `<span class="badge-death" tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-container="body" data-bs-html="true" data-bs-content="${safeDHtml}" style="cursor: pointer; outline: none;">${row.TotalDeaths}</span>`;
@@ -1044,7 +1048,7 @@
                  <th class="text-center">Reported</th>
                  <th class="text-center">Completeness</th>
                  <th class="text-center">Timeliness</th>
-                 <th class="text-center">Alerts / Deaths</th>
+                 <th class="text-center">Deaths</th>
                  <th class="text-center">Rare / Zero Reports</th>
                </tr>
              </thead>
@@ -1091,6 +1095,7 @@
         document.getElementById('kpiCompleteness').innerText = '0%';
         document.getElementById('kpiTimeliness').innerText = '0%';
         document.getElementById('kpiAlerts').innerText = 0;
+        document.getElementById('kpiRareZero').innerText = 0;
         if (chartPerformanceInstance) chartPerformanceInstance.destroy();
         return;
       }
@@ -1144,6 +1149,7 @@
       document.getElementById('kpiCompleteness').innerText = globalComp.toFixed(1) + '%';
       document.getElementById('kpiTimeliness').innerText = globalTime.toFixed(1) + '%';
       document.getElementById('kpiAlerts').innerText = kpi.deaths;
+      document.getElementById('kpiRareZero').innerText = kpi.rareZero || 0;
 
       document.getElementById('kpiCompCard').className = `kpi-card ${getScoreClass(globalComp)}`;
       document.getElementById('kpiTimeCard').className = `kpi-card ${getScoreClass(globalTime)}`;
@@ -1183,7 +1189,7 @@
                   <th class="text-center">Reported</th>
                   <th class="text-center">Completeness</th>
                   <th class="text-center">Timeliness</th>
-                  <th class="text-center">Alerts / Deaths</th>
+                  <th class="text-center">Deaths</th>
                   <th class="text-center">Rare / Zero Reports</th>
                 </tr>
               </thead>
@@ -1278,7 +1284,7 @@
                     <th class="text-center">Reported</th>
                     <th class="text-center">Completeness</th>
                     <th class="text-center">Timeliness</th>
-                    <th class="text-center">Alerts / Deaths</th>
+                    <th class="text-center">Deaths</th>
                     <th class="text-center">Rare / Zero Reports</th>
                   </tr>
                 </thead>
