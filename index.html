@@ -2146,7 +2146,7 @@ function renderCBESTable() {
     if (chart.canvas.id !== 'performanceChart') return;
     chart.options.layout.padding = { top: 0 };        // closes the gap between the card title and the legend
     chart.options.plugins.legend.labels.padding = 6;
-    chart.data.datasets.forEach(d => Object.assign(d, { maxBarThickness: 38, barPercentage: 0.9, categoryPercentage: 0.65 }));
+    chart.data.datasets.forEach(d => Object.assign(d, { maxBarThickness: 35, barPercentage: 0.9, categoryPercentage: 0.65 }));
   } });
   const main = document.getElementById('mainDataContainer');
   const sizes = new ResizeObserver(fit);
