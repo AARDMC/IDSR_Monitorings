@@ -1218,7 +1218,9 @@
     function setKpiHoverContent(id, html) {
       const el = document.getElementById(id);
       if (!el) return;
-      el.setAttribute('data-bs-content', String(html).replace(/"/g, '&quot;'));
+      // Set the raw HTML string: Bootstrap reads this attribute directly and
+      // renders it, so pre-encoding quotes here would double-escape attributes.
+      el.setAttribute('data-bs-content', String(html));
     }
 
     function applyKpiHoverDetails(data, kpi) {
