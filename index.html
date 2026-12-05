@@ -2026,7 +2026,7 @@ function renderCBESTable() {
   </script>
 <!-- ===== PHEM THRESHOLD BUBBLES (add-on: delete this whole block to remove) ===== -->
 <style>
-  .phem-box { background:#fff; border-top:3px solid var(--warning); padding:10px; margin-top:8px; flex:0 0 auto; display:flex; flex-direction:column; max-height:260px; }
+  .phem-box { width:319px; min-width:0; overflow:hidden; background:#fff; border-top:3px solid var(--warning); padding:10px; margin-top:8px; flex:0 0 auto; display:flex; flex-direction:column; max-height:260px; }
   .phem-title { font-weight:800; font-size:0.75rem; margin-bottom:2px; }
   .phem-note { font-size:0.66rem; color:#64748b; margin-bottom:8px; }
   .phem-cloud { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-content:flex-start; align-items:center; flex:1 1 auto; min-height:0; overflow-y:auto; padding:4px; }
@@ -2045,6 +2045,10 @@ function renderCBESTable() {
   .phem-box.compact .phem-cloud { flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto; overflow-y:hidden; }
   .phem-box.compact .phem-bubble { flex:0 0 auto; }
   .phem-box.compact .phem-bubble.action, .phem-box.compact .phem-bubble.alert, .phem-box.compact .phem-bubble.review { width:56px; height:56px; }
+  /* taller Completeness & Timeliness chart; the chart fills its card */
+  .analytics-row { height:340px; flex-shrink:0; }
+  .analytics-row .chart-panel { min-width:0; }
+  @media (max-width:768px) { .analytics-row { height:360px; } }
   @media (max-width:768px) { .phem-box { width:300px; max-height:260px; margin-top:0; } }
 </style>
 <script>
