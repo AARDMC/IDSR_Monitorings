@@ -180,8 +180,7 @@
     /* Loading artwork hero */
     .loader-art-wrap {
       position: relative;
-      width: min(980px, 92vw);
-      max-height: 64vh;
+      width: min(980px, 92vw, 160vh);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -193,7 +192,6 @@
       display: block;
       width: 100%;
       height: auto;
-      max-height: 64vh;
       object-fit: contain;
       filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.45));
       user-select: none;
@@ -218,6 +216,38 @@
         object-position: center 46%;
       }
     }
+
+    /* Old AACAHB brand badge sits over the artwork's baked-in centre emblem */
+    .loader-art-logo {
+      position: absolute;
+      left: 50%;
+      top: 37%;
+      width: 24%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      object-fit: contain;
+      padding: 6%;
+      box-sizing: border-box;
+      background: #ffffff;
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.5), 0 0 46px rgba(59, 130, 246, 0.6), 0 14px 34px rgba(0, 0, 0, 0.45);
+      z-index: 3;
+      pointer-events: none;
+      animation: badgePulse 2.6s ease-in-out infinite;
+    }
+    @keyframes badgePulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 18px rgba(255, 255, 255, 0.5), 0 0 46px rgba(59, 130, 246, 0.6), 0 14px 34px rgba(0, 0, 0, 0.45); }
+      50%      { transform: translate(-50%, -50%) scale(1.06); box-shadow: 0 0 26px rgba(255, 255, 255, 0.7), 0 0 64px rgba(59, 130, 246, 0.75), 0 16px 40px rgba(0, 0, 0, 0.5); }
+    }
+    @media (max-width: 640px) {
+      .loader-art-logo { width: 17vh; top: 16vh; }
+    }
+
+    /* Restored former loader branding text */
+    .loader-brand { text-align: center; margin-bottom: 24px; }
+    .loader-brand .loader-title { margin-bottom: 6px; }
+    .loader-brand .loader-subtitle { margin-bottom: 0; }
 
     /* SURVEILLANCE NETWORK STAGE - health facilities reporting into the central hub */
     .loader-stage {
@@ -505,11 +535,13 @@
     <div class="loader-glow-2"></div>
     
     <div class="loader-art-wrap">
-      <img src="https://raw.githubusercontent.com/AARDMC/IDSR_Monitorings/main/Addis%20Ababa%20Health%20Dashboard%20Loading%20Set.png" alt="Addis Ababa City PHEM IDSR Dashboard loading artwork" class="loader-art" loading="eager" fetchpriority="high" onerror="this.style.display='none'; document.getElementById('loaderArtFallback').style.display='block';" />
-      <div id="loaderArtFallback" style="display:none; text-align:center;">
-        <div class="loader-title">Addis Ababa City</div>
-        <div class="loader-subtitle" style="margin-bottom: 0;">Data Management Center</div>
-      </div>
+      <img src="https://raw.githubusercontent.com/AARDMC/IDSR_Monitorings/main/Addis%20Ababa%20Health%20Dashboard%20Loading%20Set.png" alt="Addis Ababa City PHEM IDSR Dashboard loading artwork" class="loader-art" loading="eager" fetchpriority="high" onerror="this.style.display='none'; var l=document.getElementById('loaderArtLogo'); if(l){l.style.display='none';}" />
+      <img src="https://raw.githubusercontent.com/AARDMC/IDSR_Monitorings/main/AACAHB%20Logo.jpg" alt="AACAHB logo" class="loader-art-logo" id="loaderArtLogo" loading="eager" onerror="this.style.display='none';" />
+    </div>
+
+    <div class="loader-brand">
+      <div class="loader-title">Addis Ababa City</div>
+      <div class="loader-subtitle">Data Management Center</div>
     </div>
     
     <div class="loader-status">
