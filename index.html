@@ -504,8 +504,12 @@
     <div class="loader-glow-1"></div>
     <div class="loader-glow-2"></div>
     
-        <div class="loader-art-wrap">
-      <img src="https://raw.githubusercontent.com/AARDMC/IDSR_Monitorings/main/Addis%20Ababa%20Health%20Dashboard%20Loading%20Set.png" alt="Addis Ababa City PHEM IDSR Dashboard loading artwork" class="loader-art" />
+    <div class="loader-art-wrap">
+      <img src="https://raw.githubusercontent.com/AARDMC/IDSR_Monitorings/main/Addis%20Ababa%20Health%20Dashboard%20Loading%20Set.png" alt="Addis Ababa City PHEM IDSR Dashboard loading artwork" class="loader-art" loading="eager" fetchpriority="high" onerror="this.style.display='none'; document.getElementById('loaderArtFallback').style.display='block';" />
+      <div id="loaderArtFallback" style="display:none; text-align:center;">
+        <div class="loader-title">Addis Ababa City</div>
+        <div class="loader-subtitle" style="margin-bottom: 0;">Data Management Center</div>
+      </div>
     </div>
     
     <div class="loader-status">
