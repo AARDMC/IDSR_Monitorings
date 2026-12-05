@@ -2140,6 +2140,11 @@ function renderCBESTable() {
     box.classList.toggle('compact', room < 200);                    // little room: one row that scrolls sideways
     box.style.maxHeight = Math.max(96, Math.floor(room)) + 'px';
   }
+  // Wider columns for the Completeness & Timeliness chart (change maxBarThickness to adjust)
+  Chart.register({ id: 'widerBars', beforeUpdate(chart) {
+    if (chart.canvas.id !== 'performanceChart') return;
+    chart.data.datasets.forEach(d => Object.assign(d, { maxBarThickness: 45, barPercentage: 0.9, categoryPercentage: 0.75 }));
+  } });
   const main = document.getElementById('mainDataContainer');
   const sizes = new ResizeObserver(fit);
   function watch() { sizes.disconnect(); main.querySelectorAll('.tab-pane > .bg-white').forEach(c => sizes.observe(c)); fit(); }
