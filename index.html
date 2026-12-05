@@ -2048,6 +2048,7 @@ function renderCBESTable() {
   /* taller Completeness & Timeliness chart; the chart fills its card */
   .analytics-row { height:340px; flex-shrink:0; }
   .analytics-row .chart-panel { min-width:0; }
+  .analytics-row .chart-panel > h6 { margin-bottom:2px !important; }
   @media (max-width:768px) { .analytics-row { height:360px; } }
   @media (max-width:768px) { .phem-box { width:300px; max-height:260px; margin-top:0; } }
 </style>
@@ -2143,6 +2144,8 @@ function renderCBESTable() {
   // Wider columns for the Completeness & Timeliness chart (change maxBarThickness to adjust)
   Chart.register({ id: 'widerBars', beforeUpdate(chart) {
     if (chart.canvas.id !== 'performanceChart') return;
+    chart.options.layout.padding = { top: 0 };        // closes the gap between the card title and the legend
+    chart.options.plugins.legend.labels.padding = 6;
     chart.data.datasets.forEach(d => Object.assign(d, { maxBarThickness: 45, barPercentage: 0.9, categoryPercentage: 0.75 }));
   } });
   const main = document.getElementById('mainDataContainer');
