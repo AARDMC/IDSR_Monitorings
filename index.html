@@ -949,6 +949,12 @@
       }, 100);
     }
 
+    function getRareZero(row) {
+      if (!row) return 0;
+      const v = row.RareZeroReports ?? row.RareZero ?? row.ZeroReports ?? row.RareReports ?? row.rare_zero_reports;
+      return Number(v) || 0;
+    }
+
     function generateRowHtml(row, showZoneCol) {
       let expected = row.Expected || 0;
       let reported = row.Reported || 0;
@@ -987,6 +993,9 @@
          dContent = `<span class="badge-death" tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-container="body" data-bs-html="true" data-bs-content="${safeDHtml}" style="cursor: pointer; outline: none;">${row.TotalDeaths}</span>`;
       }
 
+      let rareZero = getRareZero(row);
+      let rareZeroContent = rareZero > 0 ? `<span class="badge" style="background:rgba(245,158,11,0.15); color:#b45309; border:1px solid rgba(245,158,11,0.3);">${rareZero}</span>` : '<span class="text-muted">-</span>';
+
       let displayReported = reported;
       if (hoverHtml) {
           displayReported = `<span tabindex="0" class="text-primary fw-bold" style="cursor: help; outline: none; border-bottom: 1px dashed var(--primary);" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-container="body" data-bs-html="true" data-bs-content="${safeHoverHtml}">${reported}</span>`;
@@ -1001,6 +1010,7 @@
         <td class="text-center fw-semibold">${displayReported}</td>
         <td class="text-center"><span class="badge ${getBadgeClass(rCompRaw)}">${rowComp}%</span></td>
         <td class="text-center"><span class="badge ${getBadgeClass(rTimeRaw)}">${rowTime}%</span></td>
+        <td class="text-center">${rareZeroContent}</td>
         <td class="text-center">${dContent}</td>
       </tr>`;
     }
@@ -1034,6 +1044,7 @@
                  <th class="text-center">Reported</th>
                  <th class="text-center">Completeness</th>
                  <th class="text-center">Timeliness</th>
+                 <th class="text-center">Rare / Zero Reports</th>
                  <th class="text-center">Alerts / Deaths</th>
                </tr>
              </thead>
@@ -1056,7 +1067,7 @@
        });
 
        if (matchCount === 0) {
-           resultsHtml += `<tr><td colspan="7" class="text-center py-4 text-muted"><i class="bi bi-exclamation-circle fs-3 d-block mb-2"></i> No facilities found matching "${input}"</td></tr>`;
+           resultsHtml += `<tr><td colspan="8" class="text-center py-4 text-muted"><i class="bi bi-exclamation-circle fs-3 d-block mb-2"></i> No facilities found matching "${input}"</td></tr>`;
        }
        
        resultsHtml += `</tbody></table></div></div>`;
@@ -1086,13 +1097,13 @@
 
       let groupedZones = {};
       let zoneStats = {};
-      let kpi = { exp: 0, rep: 0, timely: 0, deaths: 0 };
+      let kpi = { exp: 0, rep: 0, timely: 0, deaths: 0, rareZero: 0 };
       
       data.forEach(row => {
         let zName = row.Zone;
         if (!groupedZones[zName]) {
           groupedZones[zName] = [];
-          zoneStats[zName] = { exp: 0, rep: 0, timely: 0, deaths: 0 };
+          zoneStats[zName] = { exp: 0, rep: 0, timely: 0, deaths: 0, rareZero: 0 };
         }
         groupedZones[zName].push(row);
         
@@ -1108,15 +1119,19 @@
         }
         timelyCount = Math.min(timelyCount, reported);
 
+        let rareZero = getRareZero(row);
+
         zoneStats[zName].exp += expected;
         zoneStats[zName].rep += reported;
         zoneStats[zName].timely += timelyCount;
         zoneStats[zName].deaths += row.TotalDeaths || 0;
+        zoneStats[zName].rareZero += rareZero;
 
         kpi.exp += expected;
         kpi.rep += reported;
         kpi.timely += timelyCount;
         kpi.deaths += row.TotalDeaths || 0;
+        kpi.rareZero = (kpi.rareZero || 0) + rareZero;
       });
 
       let globalCompRaw = kpi.exp > 0 ? (kpi.rep / kpi.exp) * 100 : 0;
@@ -1168,6 +1183,7 @@
                   <th class="text-center">Reported</th>
                   <th class="text-center">Completeness</th>
                   <th class="text-center">Timeliness</th>
+                  <th class="text-center">Rare / Zero Reports</th>
                   <th class="text-center">Alerts / Deaths</th>
                 </tr>
               </thead>
@@ -1181,6 +1197,7 @@
           
           let isHosp = (z === "Public Hospitals");
           let dC = s.deaths > 0 ? `<span class="badge-death">${s.deaths}</span>` : '<span class="text-muted">-</span>';
+          let rz = s.rareZero > 0 ? `<span class="badge" style="background:rgba(245,158,11,0.15); color:#b45309; border:1px solid rgba(245,158,11,0.3);">${s.rareZero}</span>` : '<span class="text-muted">-</span>';
           
           contentHtml += `
           <tr>
@@ -1191,6 +1208,7 @@
               <td class="text-center fw-semibold">${s.rep}</td>
               <td class="text-center"><span class="badge ${getBadgeClass(c)}">${Math.min(100, c).toFixed(1)}%</span></td>
               <td class="text-center"><span class="badge ${getBadgeClass(t)}">${Math.min(100, t).toFixed(1)}%</span></td>
+              <td class="text-center">${rz}</td>
               <td class="text-center">${dC}</td>
           </tr>`;
       });
@@ -1202,6 +1220,7 @@
             <td class="text-center">${kpi.rep}</td>
             <td class="text-center"><span class="badge ${getBadgeClass(globalComp)}">${globalComp.toFixed(1)}%</span></td>
             <td class="text-center"><span class="badge ${getBadgeClass(globalTime)}">${globalTime.toFixed(1)}%</span></td>
+            <td class="text-center">${kpi.rareZero > 0 ? kpi.rareZero : '-'}</td>
             <td class="text-center">${kpi.deaths > 0 ? kpi.deaths : '-'}</td>
           </tr></tbody></table></div></div></div>`;
 
@@ -1259,6 +1278,7 @@
                     <th class="text-center">Reported</th>
                     <th class="text-center">Completeness</th>
                     <th class="text-center">Timeliness</th>
+                    <th class="text-center">Rare / Zero Reports</th>
                     <th class="text-center">Alerts / Deaths</th>
                   </tr>
                 </thead>
@@ -1274,6 +1294,7 @@
             <td class="text-center">${stats.rep}</td>
             <td class="text-center"><span class="badge ${getBadgeClass(rawComp)}">${comp}%</span></td>
             <td class="text-center"><span class="badge ${getBadgeClass(rawTime)}">${time}%</span></td>
+            <td class="text-center">${stats.rareZero > 0 ? stats.rareZero : '-'}</td>
             <td class="text-center">${stats.deaths > 0 ? stats.deaths : '-'}</td>
           </tr></tbody></table></div></div></div>`;
       }
@@ -1348,15 +1369,16 @@ function renderCBESTable() {
         }
 
         let grouped = {};
-        let totalExp = 0, totalRep = 0, totalTime = 0;
+        let totalExp = 0, totalRep = 0, totalTime = 0, totalAlerts = 0;
 
         // Group data by Sub City (Zone)
         displayData.forEach(row => {
             let z = row.Zone || 'Unknown';
-            if(!grouped[z]) grouped[z] = { rows: [], exp: 0, rep: 0, timely: 0 };
+            if(!grouped[z]) grouped[z] = { rows: [], exp: 0, rep: 0, timely: 0, alerts: 0 };
             
             let exp = row.Expected || 0;
             let rep = row.Reported || 0;
+            let alerts = Number(row.Alerts ?? row.TotalAlerts ?? row.AlertCount ?? row.TotalDeaths ?? 0) || 0;
             
             let timelyCount = 0;
             if (row.Timely !== undefined) timelyCount = row.Timely;
@@ -1367,14 +1389,16 @@ function renderCBESTable() {
             }
             timelyCount = Math.min(timelyCount, rep);
 
-            grouped[z].rows.push({...row, timelyCount});
+            grouped[z].rows.push({...row, timelyCount, alerts});
             grouped[z].exp += exp;
             grouped[z].rep += rep;
             grouped[z].timely += timelyCount;
+            grouped[z].alerts += alerts;
 
             totalExp += exp;
             totalRep += rep;
             totalTime += timelyCount;
+            totalAlerts += alerts;
         });
 
         // Global Scores
@@ -1385,12 +1409,42 @@ function renderCBESTable() {
         let html = `
         <div class="alert alert-light border shadow-sm mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div><h6 class="m-0 fw-bold text-slate-800">Grand Total (CBES)</h6></div>
-            <div class="d-flex gap-4 text-center">
+            <div class="d-flex gap-4 text-center flex-wrap">
                 <div><small class="text-muted d-block" style="font-size:0.7rem;">Expected HC</small><span class="fw-bold">${totalExp}</span></div>
                 <div><small class="text-muted d-block" style="font-size:0.7rem;">Reported HC</small><span class="fw-bold">${totalRep}</span></div>
                 <div><small class="text-muted d-block" style="font-size:0.7rem;">Completeness</small><span class="badge ${getBadgeClass(gC)}">${gC.toFixed(1)}%</span></div>
                 <div><small class="text-muted d-block" style="font-size:0.7rem;">Timeliness</small><span class="badge ${getBadgeClass(gT)}">${gT.toFixed(1)}%</span></div>
+                <div><small class="text-muted d-block" style="font-size:0.7rem;">Alerts</small><span class="fw-bold ${totalAlerts > 0 ? 'text-danger' : ''}">${totalAlerts}</span></div>
             </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-3" style="border-left: 4px solid #f59e0b !important;">
+          <div class="card-body py-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <h6 class="m-0 fw-bold text-slate-800"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Disease Alert & Action Thresholds</h6>
+              <span class="badge bg-light text-muted border">CBES reference</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered mb-0" style="font-size:0.78rem;">
+                <thead style="background:#f8fafc;">
+                  <tr>
+                    <th>Disease / Event</th>
+                    <th class="text-center">Alert Threshold</th>
+                    <th class="text-center">Action Threshold</th>
+                    <th>Recommended Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Measles</td><td class="text-center">1 suspected case</td><td class="text-center">1 confirmed case</td><td>Immediate investigation, line list, and response</td></tr>
+                  <tr><td>AFP (Polio)</td><td class="text-center">1 case &lt;15 yrs</td><td class="text-center">1 case</td><td>Immediate case investigation within 48 hours</td></tr>
+                  <tr><td>Cholera / AWD</td><td class="text-center">5 cases in a woreda/week</td><td class="text-center">1 confirmed case</td><td>Verify, activate RRT, start case management</td></tr>
+                  <tr><td>Malaria</td><td class="text-center">Exceeds 2nd quartile / doubling</td><td class="text-center">Crosses action threshold</td><td>Confirm outbreak and intensify control measures</td></tr>
+                  <tr><td>Maternal Death</td><td class="text-center">1 death</td><td class="text-center">1 death</td><td>Notify immediately and conduct review</td></tr>
+                  <tr><td>Neonatal Death</td><td class="text-center">Cluster / unusual increase</td><td class="text-center">Confirmed cluster</td><td>Investigate causes and respond</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
         <div class="accordion" id="cbesAccordion">`;
 
@@ -1416,6 +1470,7 @@ function renderCBESTable() {
                                 <span class="badge bg-white text-dark border" title="Reported HC">R: ${zData.rep}</span>
                                 <span class="badge ${getBadgeClass(zC)}" title="Completeness">C: ${zC.toFixed(1)}%</span>
                                 <span class="badge ${getBadgeClass(zT)}" title="Timeliness">T: ${zT.toFixed(1)}%</span>
+                                <span class="badge ${zData.alerts > 0 ? 'bg-danger' : 'bg-white text-dark border'}" title="Alerts">A: ${zData.alerts}</span>
                             </div>
                         </div>
                     </button>
@@ -1440,6 +1495,7 @@ function renderCBESTable() {
                                             <th class="text-center">Reported HC</th>
                                             <th class="text-center">Completeness</th>
                                             <th class="text-center">Timeliness</th>
+                                            <th class="text-center">Alerts</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
@@ -1450,6 +1506,7 @@ function renderCBESTable() {
                 let rep = row.Reported || 0;
                 let c = exp > 0 ? (rep / exp) * 100 : 0;
                 let t = exp > 0 ? (row.timelyCount / exp) * 100 : 0;
+                let alerts = Number(row.alerts || 0);
 
                 let hoverHtml = '';
                 if (row.ReportedList && row.ReportedList.length > 0) {
@@ -1467,6 +1524,8 @@ function renderCBESTable() {
                     displayReported = `<span tabindex="0" class="text-primary fw-bold" style="cursor: help; outline: none; border-bottom: 1px dashed var(--primary);" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-container="body" data-bs-html="true" data-bs-content="${safeHoverHtml}">${rep}</span>`;
                 }
 
+                let alertCell = alerts > 0 ? `<span class="badge-death">${alerts}</span>` : '<span class="text-muted">-</span>';
+
                 html += `
                                         <tr>
                                             <td class="fw-bold text-main ps-3">${row.Woreda}</td>
@@ -1474,6 +1533,7 @@ function renderCBESTable() {
                                             <td class="text-center fw-semibold">${displayReported}</td>
                                             <td class="text-center"><span class="badge ${getBadgeClass(c)}">${Math.min(100, c).toFixed(1)}%</span></td>
                                             <td class="text-center"><span class="badge ${getBadgeClass(t)}">${Math.min(100, t).toFixed(1)}%</span></td>
+                                            <td class="text-center">${alertCell}</td>
                                         </tr>`;
             });
 
@@ -1487,6 +1547,7 @@ function renderCBESTable() {
                                             <td class="text-center">${zData.rep}</td>
                                             <td class="text-center"><span class="badge ${getBadgeClass(zC)}">${zC.toFixed(1)}%</span></td>
                                             <td class="text-center"><span class="badge ${getBadgeClass(zT)}">${zT.toFixed(1)}%</span></td>
+                                            <td class="text-center">${zData.alerts > 0 ? zData.alerts : '-'}</td>
                                         </tr>
                                     </tfoot>
                                 </table>
