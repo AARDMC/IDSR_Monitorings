@@ -2024,5 +2024,112 @@ function renderCBESTable() {
       }
     }
   </script>
+<!-- ===== PHEM THRESHOLD BUBBLES (add-on: delete this whole block to remove) ===== -->
+<style>
+  .phem-box { background:#fff; border-top:3px solid var(--warning); padding:10px; margin-top:8px; flex:0 0 auto; }
+  .phem-title { font-weight:800; font-size:0.75rem; margin-bottom:2px; }
+  .phem-note { font-size:0.66rem; color:#64748b; margin-bottom:8px; }
+  .phem-cloud { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
+  .phem-bubble { width:62px; height:62px; border-radius:50%; border:1px solid #cbd5e1; background:#f1f5f9; color:#64748b; padding:3px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:0.58rem; font-weight:700; line-height:1.1; text-align:center; cursor:pointer; }
+  .phem-bubble b { font-size:0.95rem; }
+  .phem-bubble.action, .phem-bubble.alert, .phem-bubble.review { width:80px; height:80px; font-size:0.64rem; color:#fff; border:none; box-shadow:0 4px 10px rgba(15,23,42,0.25); }
+  .phem-bubble.action { background:radial-gradient(circle at 30% 30%,#f87171,#b91c1c); animation:phemPulse 1.6s ease-in-out infinite; }
+  .phem-bubble.alert  { background:radial-gradient(circle at 30% 30%,#fbbf24,#b45309); }
+  .phem-bubble.review { background:radial-gradient(circle at 30% 30%,#60a5fa,#1d4ed8); }
+  @keyframes phemPulse { 50% { transform:scale(1.08); } }
+  .phem-legend { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; font-size:0.62rem; margin-top:8px; }
+  .phem-legend i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:3px; }
+  @media (max-width:768px) { .phem-box { width:300px; max-height:260px; overflow-y:auto; margin-top:0; } }
+</style>
+<script>
+(function () {
+  // From PHEM_Alert_Action_Thresholds.xlsx (Ethiopia PHEM Guideline, 2nd Ed., Dec 2022)
+  const THRESHOLDS = [{"no": 1, "name": "Anthrax", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "Cutaneous <1%; Gastrointestinal 25-75%; Inhalation ≥80%", "label": "Anthrax", "re": "anthrax"}, {"no": 2, "name": "Measles", "alert": "A single suspected case", "action": "5 suspected cases OR 3 confirmed cases in a specified area within 1 month", "cfr": "3% of measles cases", "label": "Measles", "re": "measles"}, {"no": 3, "name": "Human influenza (new subtype)", "alert": "1.65 SD above the mean for each week", "action": "A single confirmed influenza new subtype", "cfr": "", "label": "New Influenza", "re": "influenza"}, {"no": 4, "name": "AEFI (Adverse Events Following Immunization)", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "", "label": "AEFI", "re": "aefi|adverse events? following"}, {"no": 5, "name": "Neonatal/Non-neonatal tetanus (NNT)", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "<15% of NNT cases", "label": "NNT", "re": "tetanus|\\bnnt\\b"}, {"no": 6, "name": "Rabies", "alert": "A single exposure", "action": "A single suspected OR confirmed case", "cfr": "Almost all symptomatic cases", "label": "Rabies", "re": "rabies"}, {"no": 7, "name": "Smallpox (Variola)", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "20-30%", "label": "Smallpox", "re": "small ?pox|variola"}, {"no": 8, "name": "SARS", "alert": "", "action": "A single confirmed case", "cfr": "<7.2%", "label": "SARS", "re": "\\bsars\\b(?!.?cov.?2)"}, {"no": 9, "name": "Yellow fever", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "", "label": "Yellow Fever", "re": "yellow fever"}, {"no": 10, "name": "Poliomyelitis (AFP)", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "<5% of paralytic polio cases", "label": "Polio / AFP", "re": "polio|\\bafp\\b|flaccid"}, {"no": 11, "name": "Chikungunya", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "<0.1%", "label": "Chikungunya", "re": "chikungunya"}, {"no": 12, "name": "Cholera", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "<1%", "label": "Cholera", "re": "cholera|\\bawd\\b|acute watery"}, {"no": 13, "name": "Dracunculiasis (Guinea worm)", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "", "label": "Guinea Worm", "re": "guinea|dracunc"}, {"no": 14, "name": "Dengue fever", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "<1%", "label": "Dengue", "re": "dengue"}, {"no": 15, "name": "COVID-19", "alert": "A single suspected case", "action": "A single confirmed SARS-CoV-2 case", "cfr": "", "label": "COVID-19", "re": "covid|cov.?2"}, {"no": 16, "name": "Malaria", "alert": "Higher than the median weekly value (from the previous 5 years' data) OR unusual increase in cases/deaths compared to the same period in a previous non-epidemic year", "action": "Higher than the third quartile (second highest number from the previous 5 years' data for that week) OR higher than the previous year's cases in that week multiplied by 2", "cfr": "<0.45%", "label": "Malaria", "re": "malaria"}, {"no": 17, "name": "Diarrhea with dehydration (<5 years)", "alert": "Increasing number of cases or deaths over a period of time", "action": "Cases or deaths increase to 2 times the number usually seen in a similar period in the past", "cfr": "<8%", "label": "Diarrhea <5", "re": "diarr?h.*dehydrat"}, {"no": 18, "name": "Acute jaundice syndrome (within 14 days of illness)", "alert": "Cluster of suspected cases", "action": "≥5 confirmed cases reported within 1-4 weeks", "cfr": "", "label": "Jaundice", "re": "jaundice"}, {"no": 19, "name": "Severe pneumonia (<5 years)", "alert": "Increasing number of cases or deaths over a period of time", "action": "Higher than the third quartile (second highest number from the previous 5 years' data for that week) OR higher than the previous year's cases in that week multiplied by 2", "cfr": "", "label": "Pneumonia <5", "re": "pneumonia"}, {"no": 20, "name": "Viral hemorrhagic fevers (Ebola-Marburg, CCHF, RVF, Lassa, DHF, Yellow fever)", "alert": "A single suspected case", "action": "A single confirmed case", "cfr": "", "label": "VHF", "re": "viral ha?emorrhagic|\\bvhf\\b|ebola|marburg|cchf|lassa"}, {"no": 21, "name": "Dysentery", "alert": "≥5 cases in one location in one day OR double the weekly average number of cases", "action": "≥5 confirmed cases OR double the weekly average number of confirmed cases", "cfr": "<15%", "label": "Dysentery", "re": "dysentery"}, {"no": 22, "name": "Relapsing fever (RF)", "alert": "Unusual increase of cases OR doubling of cases on subsequent weeks", "action": "Unusual increase of cases OR doubling of cases on subsequent weeks", "cfr": "2-5%", "label": "Relapsing Fever", "re": "relapsing"}, {"no": 23, "name": "Meningitis", "alert": "Population <30,000: 2 cases in a week OR doubling of cases over a 3-week period.\nPopulation >30,000: attack rate (AR) ≥5/100,000 population per week", "action": "Population <30,000: 5 cases in a week OR doubling of cases over a 3-week period.\nPopulation >30,000: AR ≥15/100,000 population per week", "cfr": "5-20%", "label": "Meningitis", "re": "mening"}, {"no": 24, "name": "Scabies", "alert": "Incidence of confirmed cases 5-10% in the community OR 2-4% among school-age children in schools", "action": "Incidence of confirmed cases ≥10% in the community OR ≥5% among school-age children", "cfr": "", "label": "Scabies", "re": "scabies"}, {"no": 25, "name": "New HIV cases", "alert": "", "action": "New HIV diagnoses in the most recent quarter >2 SD above the mean of the previous three quarters AND/OR recent HIV infections in the most recent month >2 SD above the mean of the previous 3 months", "cfr": "", "label": "New HIV", "re": "\\bhiv\\b"}, {"no": 26, "name": "Hypertension (new cases)", "alert": "Not specified in the guideline", "action": "Not specified in the guideline", "cfr": "", "label": "Hypertension", "re": "hypertension"}, {"no": 27, "name": "Diabetes (new cases)", "alert": "Not specified in the guideline", "action": "Not specified in the guideline", "cfr": "", "label": "Diabetes", "re": "diabet"}, {"no": 28, "name": "Tuberculosis (TB)", "alert": "Increasing number of cases or deaths over a period of time", "action": "Number of cases or deaths 2 times higher than that seen in the same period in the past", "cfr": "", "label": "TB", "re": "tubercul|\\btb\\b"}, {"no": 29, "name": "Maternal death", "alert": "A single death", "action": "A single death", "cfr": "MMR ≤100 per 100,000 live births", "label": "Maternal Death", "re": "maternal"}, {"no": 30, "name": "Perinatal death", "alert": "A single death", "action": "A single death", "cfr": "<12/1000 live births", "label": "Perinatal Death", "re": "perinatal|neonatal death|still ?birth"}, {"no": 31, "name": "Moderate acute malnutrition (MAM)", "alert": "GAM prevalence/proxy among 6-59 months children ≥10-14%", "action": "GAM prevalence/proxy among 6-59 months children ≥15%", "cfr": "U5MR <1/10,000/day OR CMR <0.5/10,000 general population/day", "label": "MAM", "re": "moderate acute mal|\\bmam\\b"}, {"no": 32, "name": "Severe acute malnutrition (SAM)", "alert": "GAM prevalence/proxy among 6-59 months children ≥5-9% with aggravating factors", "action": "GAM prevalence/proxy among 6-59 months children ≥10-14% with aggravating factors", "cfr": "U5MR <1/10,000/day OR CMR <0.5/10,000 general population/day", "label": "SAM", "re": "severe acute mal|\\bsam\\b"}, {"no": 33, "name": "Monkey pox", "alert": "Single suspected", "action": "Single confirmed case", "cfr": "", "label": "Mpox", "re": "monkey ?pox|\\bm ?pox\\b"}, {"no": 34, "name": "Rift Valley fever", "alert": "Single suspected", "action": "Single confirmed case", "cfr": "", "label": "Rift Valley", "re": "rift valley|\\brvf\\b"}, {"no": 35, "name": "Obstetric fistula", "alert": "", "action": "Single confirmed case", "cfr": "", "label": "Fistula", "re": "fistula"}];
+  THRESHOLDS.forEach(t => t.rx = new RegExp(t.re, 'i'));
+  const findDisease = text => THRESHOLDS.find(t => t.rx.test(String(text || '').replace(/_/g, ' ')));
+
+  function cbesRows() {
+    const s = document.getElementById('subCityFilter');
+    if (!s.value || s.value === 'ALL') return allCBESData;
+    const key = s.options[s.selectedIndex].text.toLowerCase().replace('sub city', '').replace('phem', '').replace('addis ababa', '').trim();
+    return key ? allCBESData.filter(r => r.Zone && r.Zone.toLowerCase().includes(key)) : allCBESData;
+  }
+
+  // Reads the data already loaded by the dashboard: death details, rare report details, and disease-named columns
+  function collect() {
+    const found = new Map();
+    function add(t, place, count, type) {
+      if (!found.has(t.no)) found.set(t.no, new Map());
+      const places = found.get(t.no);
+      if (!places.has(place)) places.set(place, { deaths: 0, reports: 0 });
+      places.get(place)[type] += count;
+    }
+    [['IDSR', getFilteredDataByDropdown()], ['CBES', cbesRows()]].forEach(([source, data]) => {
+      (data || []).forEach(row => {
+        const where = d => source + ': ' + [row.Zone, d || row.Woreda].filter(Boolean).join(' / ');
+        ['deaths', 'rare'].forEach(kind => {
+          collectKpiDetails([row], kind).forEach((count, key) => {
+            const [facility, disease] = key.split('||');
+            const t = findDisease(disease);
+            if (t && count > 0) add(t, where(facility), count, kind === 'deaths' ? 'deaths' : 'reports');
+          });
+        });
+        Object.keys(row).forEach(k => {
+          const t = findDisease(k), n = Number(row[k]);
+          if (t && !Array.isArray(row[k]) && n > 0) add(t, where(), n, /death/i.test(k) && t.no !== 29 && t.no !== 30 ? 'deaths' : 'reports');
+        });
+      });
+    });
+    return found;
+  }
+
+  function status(t, total) {
+    if (!total) return 'none';
+    if (t.no === 29 || t.no === 30) return 'action';          // a single death crosses the action threshold
+    if (/^(a )?single (suspected|exposure)/i.test(t.alert)) return 'alert';
+    return 'review';                                          // needs confirmation, baseline or population data
+  }
+
+  function render() {
+    const anchor = document.getElementById('tab-btn-cbes');
+    if (!anchor || document.getElementById('phemBox')) return;
+    const found = collect(), rank = { action: 0, alert: 1, review: 2, none: 3 };
+    const items = THRESHOLDS.map(t => {
+      const places = Array.from(found.get(t.no) || []);
+      // the same event can appear as a death and as a report, so take the larger, not the sum
+      // IDSR and CBES may describe the same event, so show the larger source total rather than adding them
+      const total = Math.max(0, ...['IDSR', 'CBES'].map(src => places.filter(p => p[0].startsWith(src)).reduce((s, p) => s + Math.max(p[1].deaths, p[1].reports), 0)));
+      return { t, places, total, st: status(t, total) };
+    }).sort((a, b) => rank[a.st] - rank[b.st] || b.total - a.total || a.t.no - b.t.no);
+
+    const e = escapeKpiHtml;
+    const bubbles = items.map(({ t, places, total, st }) => {
+      let tip = '<div><b>' + e(t.name) + '</b></div><div><b>Alert:</b> ' + e(t.alert || 'Not given') + '</div><div><b>Action:</b> ' + e(t.action || 'Not given') + '</div>' +
+        (t.cfr ? '<div><b>Acceptable CFR:</b> ' + e(t.cfr) + '</div>' : '') + '<hr class="my-1">' +
+        (places.length ? places.map(p => '<div>' + e(p[0]) + ' (reports ' + p[1].reports + ', deaths ' + p[1].deaths + ')</div>').join('') : '<div>No matching record in the loaded data</div>');
+      return '<div class="phem-bubble ' + st + '" tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-container="body" data-bs-html="true" data-bs-placement="right" data-bs-content="' + e(tip) + '">' +
+        '<span>' + e(t.label) + '</span>' + (total ? '<b>' + total + '</b>' : '') + '</div>';
+    }).join('');
+
+    const box = document.createElement('div');
+    box.id = 'phemBox'; box.className = 'phem-box';
+    box.innerHTML = '<div class="phem-title"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Disease Alert &amp; Action Thresholds</div>' +
+      '<div class="phem-note">' + e(activeEpiWeekStr) + ' · hover or tap a bubble for details</div>' +
+      '<div class="phem-cloud">' + bubbles + '</div>' +
+      '<div class="phem-legend"><span><i style="background:#b91c1c"></i>Action</span><span><i style="background:#d97706"></i>Alert</span><span><i style="background:#2563eb"></i>Reported, verify</span><span><i style="background:#cbd5e1"></i>No record</span></div>';
+    anchor.insertAdjacentElement('afterend', box);
+    box.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => bootstrap.Popover.getOrCreateInstance(el));
+  }
+
+  const main = document.getElementById('mainDataContainer');
+  new MutationObserver(() => {
+    document.querySelectorAll('.popover').forEach(p => p.remove());
+    render();
+  }).observe(main, { childList: true });
+  render();
+})();
+</script>
+<!-- ===== END PHEM THRESHOLD BUBBLES ===== -->
 </body>
 </html>
