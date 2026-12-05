@@ -2062,6 +2062,7 @@ function renderCBESTable() {
   function cbesRows() {
     const s = document.getElementById('subCityFilter');
     if (!s.value || s.value === 'ALL') return allCBESData;
+    if (/\bephi\b/i.test(s.options[s.selectedIndex].text)) return allCBESData;
     const key = s.options[s.selectedIndex].text.toLowerCase().replace('sub city', '').replace('phem', '').replace('addis ababa', '').trim();
     return key ? allCBESData.filter(r => r.Zone && r.Zone.toLowerCase().includes(key)) : allCBESData;
   }
@@ -2160,6 +2161,124 @@ function renderCBESTable() {
   }).observe(main, { childList: true });
   render();
   watch();
+})();
+</script>
+<style>
+  #kpiHover { position:fixed; z-index:1080; display:none; width:min(430px,94vw); max-height:60vh; overflow-y:auto; overscroll-behavior:contain;
+    background:#fff; color:#1e293b; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 18px 44px rgba(15,23,42,0.28); padding:10px 12px; }
+  #kpiHover .kh-sub { font-weight:800; font-size:0.74rem; margin:8px 0 2px; color:#1d4ed8; }
+  #kpiHover .closed { color:#b91c1c; font-weight:800; }
+</style>
+<script>
+(function () {
+  const select = document.getElementById('subCityFilter');
+  const selText = () => (select.options[select.selectedIndex] || {}).text || '';
+  const isEphi = () => /\bephi\b/i.test(selText());
+
+  // 1) EPHI shows the same dashboard as Addis Ababa PHEM (or the region overview if there is no such option)
+  function asAddis(fn) {
+    return function (...args) {
+      if (!isEphi()) return fn.apply(this, args);
+      const own = select.value;
+      const twin = Array.from(select.options).find(o => /addis ababa.*phem/i.test(o.text) && !/sub ?city|ephi/i.test(o.text));
+      select.value = twin ? twin.value : 'ALL';
+      try { return fn.apply(this, args); } finally { select.value = own; }
+    };
+  }
+  window.getFilteredDataByDropdown = asAddis(window.getFilteredDataByDropdown);
+  window.renderCBESTable = asAddis(window.renderCBESTable);
+  window.handleGlobalSearch = asAddis(window.handleGlobalSearch);
+  window.applyFilters = asAddis(window.applyFilters);
+
+  // 2) Export without choosing a sub city: if the typed code is one of the real codes, use it as the selected one.
+  //    Any other text is sent unchanged, so the server still rejects it.
+  let knownCodes = [];
+  google.script.run.withSuccessHandler(codes => { knownCodes = Object.keys(codes || {}); }).getSubCities();
+  const run = google.script.run, send = run.getRawExportData;
+  run.getRawExportData = function (code, selected, ...rest) {
+    if ((selected === 'ALL' || isEphi()) && knownCodes.includes(code)) selected = code;
+    return send.call(this, code, selected, ...rest);
+  };
+
+  // 3) Hover lists for the Expected, Reported, Deaths and Rare Reports cards
+  const e = escapeKpiHtml;
+  const place = r => [r.Zone, r.Woreda].filter(Boolean).join(' / ');
+  const line = (a, b, n) => '<div class="kpi-pop-row"><span class="kpi-pop-facility">' + e(a) + '</span><span class="kpi-pop-disease">' + e(b || '') + '</span>' + (n != null ? '<span class="kpi-pop-count">' + e(n) + '</span>' : '') + '</div>';
+  const head = t => '<div class="kpi-pop-title">' + t + '</div>';
+
+  function pending(data) {
+    let html = '', total = 0;
+    data.forEach(r => {
+      const names = r.NotReportedList || [], gap = Math.max(0, (r.Expected || 0) - (r.Reported || 0));
+      if (names.length) { total += names.length; html += '<div class="kh-sub">' + e(place(r)) + ' (' + names.length + ')</div>' + names.map(n => line(n)).join(''); }
+      else if (gap) { total += gap; html += line(place(r), 'names not provided', gap); }
+    });
+    return head('Pending reports · ' + total) + (html || '<div class="kpi-pop-empty">No pending reports.</div>');
+  }
+
+  // A group holds extra (possibly closed) facilities when reported + still pending is more than expected
+  function reported(data) {
+    let html = '', total = 0;
+    data.forEach(r => {
+      const rep = r.Reported || 0, exp = r.Expected || 0, wait = (r.NotReportedList || []).length;
+      const extra = Math.max(rep - exp, rep >= exp ? rep + wait - exp : 0);
+      const flagged = [].concat(r.ClosedList || r.ClosedFacilities || []);
+      const names = r.ReportedList || [];
+      const closed = n => flagged.includes(n) || /closed/i.test(n);
+      if (extra <= 0 && !flagged.length && !names.some(closed)) return;
+      total += extra;
+      html += '<div class="kh-sub">' + e(place(r)) + ' · expected ' + exp + ', reported ' + rep + (extra > 0 ? ', extra ' + extra : '') + '</div>' +
+        (names.length ? names.slice().sort((a, b) => closed(b) - closed(a)).map(n => '<div class="kpi-pop-row ' + (closed(n) ? 'closed' : '') + '">' + e(n) + (closed(n) ? ' (closed)' : '') + '</div>').join('') : '<div class="kpi-pop-empty">Facility names not provided.</div>') +
+        flagged.filter(n => !names.includes(n)).map(n => '<div class="kpi-pop-row closed">' + e(n) + ' (closed)</div>').join('');
+    });
+    return head('Possible closed facilities in reported · extra ' + total) + (html || '<div class="kpi-pop-empty">No group has more reports than expected.</div>');
+  }
+
+  function events(data, kind) {
+    let html = '', total = 0;
+    data.forEach(r => {
+      const count = kind === 'deaths' ? Number(r.TotalDeaths) || 0 : getRareZero(r);
+      const map = collectKpiDetails([r], kind);
+      total += count;
+      map.forEach((n, key) => { const [f, d] = key.split('||'); html += line((r.Zone ? r.Zone + ' / ' : '') + f, d, n); });
+      if (!map.size && count) html += line(place(r), 'details not provided', count);
+    });
+    const label = kind === 'deaths' ? 'Deaths' : 'Rare reports';
+    return head(label + ' · facility &amp; disease · ' + total) + (html || '<div class="kpi-pop-empty">None recorded for this selection.</div>');
+  }
+
+  const panel = document.createElement('div');
+  panel.id = 'kpiHover'; document.body.appendChild(panel);
+  let timer, owner;
+  const hide = () => { panel.style.display = 'none'; owner = null; };
+  const later = () => { timer = setTimeout(hide, 300); };
+  function show(card, build) {
+    clearTimeout(timer);
+    if (owner === card) return;
+    owner = card;
+    panel.innerHTML = build(getFilteredDataByDropdown());
+    panel.style.display = 'block'; panel.scrollTop = 0;
+    const r = card.getBoundingClientRect();
+    panel.style.top = r.bottom + 4 + 'px';
+    panel.style.left = Math.max(6, Math.min(r.left, window.innerWidth - panel.offsetWidth - 6)) + 'px';
+    panel.style.maxHeight = Math.max(180, window.innerHeight - r.bottom - 16) + 'px';
+  }
+  [['.kpi-card.expected', pending], ['.kpi-card.reported', reported],
+   ['.kpi-card.alerts', d => events(d, 'deaths')], ['#kpiRareZeroCard', d => events(d, 'rare')]].forEach(([sel, build]) => {
+    const card = document.querySelector(sel), value = card.querySelector('.kpi-value');
+    value.removeAttribute('data-bs-toggle');           // replaces the old popover, which closed before it could be scrolled
+    const old = bootstrap.Popover.getInstance(value); if (old) old.dispose();
+    value.tabIndex = 0; card.style.cursor = 'help';
+    card.addEventListener('mouseenter', () => show(card, build));
+    card.addEventListener('click', () => show(card, build));
+    card.addEventListener('focusin', () => show(card, build));
+    card.addEventListener('mouseleave', later);
+  });
+  panel.addEventListener('mouseenter', () => clearTimeout(timer));
+  panel.addEventListener('mouseleave', later);
+  document.addEventListener('click', ev => { if (!ev.target.closest('#kpiHover, .kpi-card')) hide(); });
+  window.addEventListener('scroll', hide, { passive: true });
+  select.addEventListener('change', hide);
 })();
 </script>
 <!-- ===== END PHEM THRESHOLD BUBBLES ===== -->
