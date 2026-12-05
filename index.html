@@ -1010,8 +1010,8 @@
         <td class="text-center fw-semibold">${displayReported}</td>
         <td class="text-center"><span class="badge ${getBadgeClass(rCompRaw)}">${rowComp}%</span></td>
         <td class="text-center"><span class="badge ${getBadgeClass(rTimeRaw)}">${rowTime}%</span></td>
-        <td class="text-center">${rareZeroContent}</td>
         <td class="text-center">${dContent}</td>
+        <td class="text-center">${rareZeroContent}</td>
       </tr>`;
     }
 
@@ -1044,8 +1044,8 @@
                  <th class="text-center">Reported</th>
                  <th class="text-center">Completeness</th>
                  <th class="text-center">Timeliness</th>
-                 <th class="text-center">Rare / Zero Reports</th>
                  <th class="text-center">Alerts / Deaths</th>
+                 <th class="text-center">Rare / Zero Reports</th>
                </tr>
              </thead>
              <tbody>`;
@@ -1183,8 +1183,8 @@
                   <th class="text-center">Reported</th>
                   <th class="text-center">Completeness</th>
                   <th class="text-center">Timeliness</th>
-                  <th class="text-center">Rare / Zero Reports</th>
                   <th class="text-center">Alerts / Deaths</th>
+                  <th class="text-center">Rare / Zero Reports</th>
                 </tr>
               </thead>
               <tbody>`;
@@ -1208,8 +1208,8 @@
               <td class="text-center fw-semibold">${s.rep}</td>
               <td class="text-center"><span class="badge ${getBadgeClass(c)}">${Math.min(100, c).toFixed(1)}%</span></td>
               <td class="text-center"><span class="badge ${getBadgeClass(t)}">${Math.min(100, t).toFixed(1)}%</span></td>
-              <td class="text-center">${rz}</td>
               <td class="text-center">${dC}</td>
+              <td class="text-center">${rz}</td>
           </tr>`;
       });
 
@@ -1220,8 +1220,8 @@
             <td class="text-center">${kpi.rep}</td>
             <td class="text-center"><span class="badge ${getBadgeClass(globalComp)}">${globalComp.toFixed(1)}%</span></td>
             <td class="text-center"><span class="badge ${getBadgeClass(globalTime)}">${globalTime.toFixed(1)}%</span></td>
-            <td class="text-center">${kpi.rareZero > 0 ? kpi.rareZero : '-'}</td>
             <td class="text-center">${kpi.deaths > 0 ? kpi.deaths : '-'}</td>
+            <td class="text-center">${kpi.rareZero > 0 ? kpi.rareZero : '-'}</td>
           </tr></tbody></table></div></div></div>`;
 
       // SUB CITY / HOSPITAL TABS
@@ -1278,8 +1278,8 @@
                     <th class="text-center">Reported</th>
                     <th class="text-center">Completeness</th>
                     <th class="text-center">Timeliness</th>
-                    <th class="text-center">Rare / Zero Reports</th>
                     <th class="text-center">Alerts / Deaths</th>
+                    <th class="text-center">Rare / Zero Reports</th>
                   </tr>
                 </thead>
                 <tbody>`;
@@ -1294,8 +1294,8 @@
             <td class="text-center">${stats.rep}</td>
             <td class="text-center"><span class="badge ${getBadgeClass(rawComp)}">${comp}%</span></td>
             <td class="text-center"><span class="badge ${getBadgeClass(rawTime)}">${time}%</span></td>
-            <td class="text-center">${stats.rareZero > 0 ? stats.rareZero : '-'}</td>
             <td class="text-center">${stats.deaths > 0 ? stats.deaths : '-'}</td>
+            <td class="text-center">${stats.rareZero > 0 ? stats.rareZero : '-'}</td>
           </tr></tbody></table></div></div></div>`;
       }
       
@@ -1306,7 +1306,33 @@
            <i class="bi bi-shield-plus text-warning me-2" style="font-size: 1.2rem;"></i> 
            <span class="text-truncate fw-bold" style="color: var(--text-main);">CBES Dashboard</span>
         </div>
-      </button>`;
+      </button>
+      <div class="card border-0 shadow-sm mt-2" style="border-left: 4px solid #f59e0b !important; font-size: 0.72rem;">
+        <div class="card-body p-2">
+          <div class="fw-bold text-slate-800 mb-2" style="font-size:0.75rem;">
+            <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Disease Alert & Action Thresholds
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered mb-0" style="font-size:0.68rem;">
+              <thead style="background:#f8fafc;">
+                <tr>
+                  <th>Disease / Event</th>
+                  <th class="text-center">Alert</th>
+                  <th class="text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Measles</td><td class="text-center">1 suspected case</td><td class="text-center">1 confirmed case</td></tr>
+                <tr><td>AFP (Polio)</td><td class="text-center">1 case &lt;15 yrs</td><td class="text-center">1 case</td></tr>
+                <tr><td>Cholera / AWD</td><td class="text-center">≥5 cases/woreda/week</td><td class="text-center">1 confirmed case</td></tr>
+                <tr><td>Malaria</td><td class="text-center">Exceeds 2nd quartile</td><td class="text-center">Crosses action threshold</td></tr>
+                <tr><td>Maternal Death</td><td class="text-center">1 death</td><td class="text-center">1 death</td></tr>
+                <tr><td>Neonatal Death</td><td class="text-center">Cluster / unusual rise</td><td class="text-center">Confirmed cluster</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
 
       contentHtml += `
       <div class="tab-pane fade" id="tab-pane-cbes" role="tabpanel" aria-labelledby="tab-btn-cbes">
@@ -1416,35 +1442,6 @@ function renderCBESTable() {
                 <div><small class="text-muted d-block" style="font-size:0.7rem;">Timeliness</small><span class="badge ${getBadgeClass(gT)}">${gT.toFixed(1)}%</span></div>
                 <div><small class="text-muted d-block" style="font-size:0.7rem;">Alerts</small><span class="fw-bold ${totalAlerts > 0 ? 'text-danger' : ''}">${totalAlerts}</span></div>
             </div>
-        </div>
-
-        <div class="card border-0 shadow-sm mb-3" style="border-left: 4px solid #f59e0b !important;">
-          <div class="card-body py-3">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-              <h6 class="m-0 fw-bold text-slate-800"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Disease Alert & Action Thresholds</h6>
-              <span class="badge bg-light text-muted border">CBES reference</span>
-            </div>
-            <div class="table-responsive">
-              <table class="table table-sm table-bordered mb-0" style="font-size:0.78rem;">
-                <thead style="background:#f8fafc;">
-                  <tr>
-                    <th>Disease / Event</th>
-                    <th class="text-center">Alert Threshold</th>
-                    <th class="text-center">Action Threshold</th>
-                    <th>Recommended Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td>Measles</td><td class="text-center">1 suspected case</td><td class="text-center">1 confirmed case</td><td>Immediate investigation, line list, and response</td></tr>
-                  <tr><td>AFP (Polio)</td><td class="text-center">1 case &lt;15 yrs</td><td class="text-center">1 case</td><td>Immediate case investigation within 48 hours</td></tr>
-                  <tr><td>Cholera / AWD</td><td class="text-center">5 cases in a woreda/week</td><td class="text-center">1 confirmed case</td><td>Verify, activate RRT, start case management</td></tr>
-                  <tr><td>Malaria</td><td class="text-center">Exceeds 2nd quartile / doubling</td><td class="text-center">Crosses action threshold</td><td>Confirm outbreak and intensify control measures</td></tr>
-                  <tr><td>Maternal Death</td><td class="text-center">1 death</td><td class="text-center">1 death</td><td>Notify immediately and conduct review</td></tr>
-                  <tr><td>Neonatal Death</td><td class="text-center">Cluster / unusual increase</td><td class="text-center">Confirmed cluster</td><td>Investigate causes and respond</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
         <div class="accordion" id="cbesAccordion">`;
 
