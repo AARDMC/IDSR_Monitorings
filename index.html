@@ -906,7 +906,18 @@
       if(active) activeMainTab = active.id;
     }
     function restoreActiveTab(){
-      const btn = document.getElementById(activeMainTab);
+      const isFilteredNow = document.getElementById('subCityFilter')?.value !== 'ALL';
+      const drilledNow = isFilteredNow && selectedWoreda && selectedWoreda !== 'ALL';
+      let targetId = activeMainTab;
+      // When a sub-city is selected, default to the woreda detail table (expanded) unless user picked another tab.
+      if (isFilteredNow && !drilledNow && (!targetId || targetId === 'tab-btn-region')) {
+        const detailBtn = document.querySelector('.side-tabs .nav-link:not(#tab-btn-region):not(#tab-btn-cbes)');
+        if (detailBtn) targetId = detailBtn.id;
+      }
+      if (!isFilteredNow) {
+        if (!targetId || !document.getElementById(targetId)) targetId = 'tab-btn-region';
+      }
+      const btn = document.getElementById(targetId);
       if(btn && !btn.classList.contains('active') && window.bootstrap){
         try { bootstrap.Tab.getOrCreateInstance(btn).show(); } catch(e) { /* ignore */ }
       }
@@ -1231,8 +1242,12 @@
     function handleSubCityChange(){
       selectedWoreda = 'ALL';
       selectedFacility = 'ALL';
+      const v = document.getElementById('subCityFilter')?.value || 'ALL';
       syncDrilldownControls();
       applyFilters();
+      // Ensure default tab matches the new filter context (applyFilters' remember/restore would keep old tab).
+      activeMainTab = (v === 'ALL') ? 'tab-btn-region' : '';
+      restoreActiveTab();
     }
     async function handleWoredaChange(){
       const wf = document.getElementById('woredaFilter');
@@ -1332,10 +1347,10 @@
       }
       const meta = document.getElementById('drilldownMeta');
       if(meta){
-        if(sub.isAll) meta.textContent = 'Select a sub-city to load woredas and facilities.';
-        else if(selectedWoreda === 'ALL') meta.textContent = woredas.length ? (woredas.length + ' woredas available in ' + sub.text + '.') : ('No woredas found for ' + sub.text + '.');
-        else if(selectedFacility === 'ALL') meta.textContent = (facilities.length ? (facilities.length + ' facilities in ' + selectedWoreda + '.') : ('Showing woreda summary for ' + selectedWoreda + '.'));
-        else meta.textContent = 'Showing facility: ' + selectedFacility + '.';
+        if(sub.isAll) meta.textContent = 'Citywide overview: showing all sub-cities. Select a sub-city to view woreda-level completeness and timeliness.';
+        else if(selectedWoreda === 'ALL') meta.textContent = 'Showing ' + sub.text + ': ' + (woredas.length ? (woredas.length + ' woredas loaded. Charts and table updated to woreda-level completeness and timeliness.') : 'no woreda rows found for this period.');
+        else if(selectedFacility === 'ALL') meta.textContent = (facilities.length ? ('Showing ' + selectedWoreda + ': ' + facilities.length + ' facilities available. Select a facility for facility-level detail.') : ('Showing woreda summary for ' + selectedWoreda + '.'));
+        else meta.textContent = 'Showing facility-level detail: ' + selectedFacility + '.';
       }
     }
 
@@ -1971,22 +1986,32 @@
         document.getElementById('kpiRareZero').innerText = 0;
         applyKpiHoverDetails([], { deaths: 0, rareZero: 0 });
         initPopovers();
-        if (chartPerformanceInstance) chartPerformanceInstance.destroy();
+        if (window.chartPerformanceInstance && typeof window.chartPerformanceInstance.destroy==='function') { try{window.chartPerformanceInstance.destroy();}catch(e){} }
+      if (chartPerformanceInstance && chartPerformanceInstance !== window.chartPerformanceInstance && typeof chartPerformanceInstance.destroy==='function') { try{chartPerformanceInstance.destroy();}catch(e){} }
         return;
       }
 
       let groupedZones = {};
       let zoneStats = {};
+      let woredaStats = {};
+      let chartStats = {};
       let kpi = { exp: 0, rep: 0, timely: 0, deaths: 0, rareZero: 0 };
       const groupByFacility = !!drilledToWoreda;
+      const groupByWoredaForChart = isFiltered && !drilledToWoreda;
+      const selectedSubCityLabel = document.getElementById('subCityFilter')?.options[document.getElementById('subCityFilter').selectedIndex]?.text || 'Selected Sub City';
       const chartTitleEl = document.getElementById('chartMainTitle');
-      if(chartTitleEl){ chartTitleEl.textContent = groupByFacility ? ('Completeness & Timeliness by Health Facility' + (selectedWoreda ? ' - ' + selectedWoreda : '')) : 'Completeness & Timeliness by Sub Cities'; }
+      if(chartTitleEl){
+        chartTitleEl.textContent = groupByFacility
+          ? ('Completeness & Timeliness by Health Facility' + (selectedWoreda ? ' - ' + selectedWoreda : ''))
+          : (groupByWoredaForChart
+            ? ('Completeness & Timeliness by Woreda - ' + selectedSubCityLabel)
+            : 'Citywide Completeness & Timeliness by Sub City');
+      }
       const chartPanel = chartTitleEl ? chartTitleEl.closest('.chart-panel') : null;
       const chartWrap = chartPanel ? chartPanel.querySelector('.chart-wrapper') : null;
-      if(chartWrap){ chartWrap.style.minWidth = groupByFacility ? Math.max(100, data.length * 52) + 'px' : '100%'; }
 
       data.forEach(row => {
-        let zName = groupByFacility ? (row.Facility || row.Woreda || row.Zone || 'Unknown') : row.Zone;
+        let zName = row.Zone;
         if (!groupedZones[zName]) {
           groupedZones[zName] = [];
           zoneStats[zName] = { exp: 0, rep: 0, timely: 0, deaths: 0, rareZero: 0 };
@@ -2013,12 +2038,33 @@
         zoneStats[zName].deaths += row.TotalDeaths || 0;
         zoneStats[zName].rareZero += rareZero;
 
+        const woredaKey = row.Woreda || 'Unknown';
+        if (!woredaStats[woredaKey]) woredaStats[woredaKey] = { exp: 0, rep: 0, timely: 0, deaths: 0, rareZero: 0 };
+        woredaStats[woredaKey].exp += expected;
+        woredaStats[woredaKey].rep += reported;
+        woredaStats[woredaKey].timely += timelyCount;
+        woredaStats[woredaKey].deaths += row.TotalDeaths || 0;
+        woredaStats[woredaKey].rareZero += rareZero;
+
+        const chartKey = groupByFacility ? (row.Facility || row.Woreda || row.Zone || 'Unknown') : (groupByWoredaForChart ? woredaKey : zName);
+        if (!chartStats[chartKey]) chartStats[chartKey] = { exp: 0, rep: 0, timely: 0, deaths: 0, rareZero: 0 };
+        chartStats[chartKey].exp += expected;
+        chartStats[chartKey].rep += reported;
+        chartStats[chartKey].timely += timelyCount;
+        chartStats[chartKey].deaths += row.TotalDeaths || 0;
+        chartStats[chartKey].rareZero += rareZero;
+
         kpi.exp += expected;
         kpi.rep += reported;
         kpi.timely += timelyCount;
         kpi.deaths += row.TotalDeaths || 0;
         kpi.rareZero = (kpi.rareZero || 0) + rareZero;
       });
+
+      if(chartWrap){
+        const chartCount = Object.keys(chartStats).length;
+        chartWrap.style.minWidth = (groupByFacility || groupByWoredaForChart) ? Math.max(100, chartCount * 64) + 'px' : '100%';
+      }
 
       let globalCompRaw = kpi.exp > 0 ? (kpi.rep / kpi.exp) * 100 : 0;
       let globalTimeRaw = kpi.exp > 0 ? (kpi.timely / kpi.exp) * 100 : 0;
@@ -2038,14 +2084,17 @@
 
       if (globalComp === 100 && globalTime === 100 && !isFiltered) { triggerFirePopup(); }
 
+      const showWoredaDetailDefault = isFiltered && !drilledToWoreda;
+      const overviewTabActive = !showWoredaDetailDefault;
+      const overviewLabel = isFiltered ? (drilledToWoreda ? overviewTitle : (selectedSubCityLabel + ' Summary')) : 'Citywide Overview';
       let tabsHtml = '<div class="side-tabs nav flex-column" role="tablist" aria-orientation="vertical">';
       let contentHtml = '<div class="tab-content-area tab-content">';
       
-      // REGION OVERVIEW TAB (DEFAULT)
+      // REGION OVERVIEW TAB
       tabsHtml += `
-      <button class="nav-link active" id="tab-btn-region" data-bs-toggle="pill" data-bs-target="#tab-pane-region" type="button" role="tab" aria-selected="true">
+      <button class="nav-link ${overviewTabActive ? 'active' : ''}" id="tab-btn-region" data-bs-toggle="pill" data-bs-target="#tab-pane-region" type="button" role="tab" aria-selected="${overviewTabActive ? 'true' : 'false'}">
         <div class="d-flex align-items-center text-truncate pe-2">
-           <i class="bi bi-globe me-2 text-primary"></i> <span class="text-truncate fw-bold text-primary">${overviewTitle}</span>
+           <i class="bi bi-globe me-2 text-primary"></i> <span class="text-truncate fw-bold text-primary">${overviewLabel}</span>
         </div>
         <div class="ms-auto d-flex gap-1 align-items-center">
            <span class="badge ${getBadgeClass(globalComp)}" title="Completeness" style="font-size:0.7rem; width: 42px;">C: ${globalComp.toFixed(0)}%</span>
@@ -2054,9 +2103,9 @@
       </button>`;
 
       contentHtml += `
-      <div class="tab-pane fade show active" id="tab-pane-region" role="tabpanel" aria-labelledby="tab-btn-region">
+      <div class="tab-pane fade ${overviewTabActive ? 'show active' : ''}" id="tab-pane-region" role="tabpanel" aria-labelledby="tab-btn-region">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="m-0 fw-bold text-slate-800"><i class="bi bi-table me-2 text-primary"></i>${overviewTitle}</h5>
+          <h5 class="m-0 fw-bold text-slate-800"><i class="bi bi-table me-2 text-primary"></i>${overviewLabel}</h5>
           <button class="btn btn-outline-primary btn-sm fw-bold shadow-sm d-flex align-items-center" onclick="downloadTableImage('pane-region-table-card', 'Overview')">
             <i class="bi bi-camera me-2"></i> Export Table
           </button>
@@ -2131,10 +2180,11 @@
         let isHospitalCard = (z === "Public Hospitals");
         let iconHtml = isHospitalCard ? `<i class="bi bi-hospital-fill me-2" style="color: #be185d;"></i>` : `<i class="bi bi-geo-alt-fill me-2 text-secondary"></i>`;
         
-        let touchCueHtml = isFiltered ? `<div class="pulse-text text-primary mt-1" style="font-size:0.75rem;"><i class="bi bi-hand-index-thumb"></i> Click to view facilities</div>` : '';
+        let touchCueHtml = '';
 
+        const isDefaultDetail = showWoredaDetailDefault && index === 1;
         tabsHtml += `
-        <button class="nav-link" id="${tabId}" data-bs-toggle="pill" data-bs-target="#${paneId}" type="button" role="tab" aria-selected="false">
+        <button class="nav-link ${isDefaultDetail ? 'active' : ''}" id="${tabId}" data-bs-toggle="pill" data-bs-target="#${paneId}" type="button" role="tab" aria-selected="${isDefaultDetail ? 'true' : 'false'}">
           <div class="d-flex flex-column align-items-start text-truncate pe-2">
              <div class="d-flex align-items-center">
                 ${iconHtml} <span class="text-truncate">${z}</span>
@@ -2148,9 +2198,9 @@
         </button>`;
 
         contentHtml += `
-        <div class="tab-pane fade" id="${paneId}" role="tabpanel" aria-labelledby="${tabId}">
+        <div class="tab-pane fade ${isDefaultDetail ? 'show active' : ''}" id="${paneId}" role="tabpanel" aria-labelledby="${tabId}">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="m-0 fw-bold text-slate-800"><i class="bi bi-table me-2 text-primary"></i>${z} Detail View</h5>
+            <h5 class="m-0 fw-bold text-slate-800"><i class="bi bi-table me-2 text-primary"></i>${z} — Woreda Completeness & Timeliness</h5>
             <button class="btn btn-outline-primary btn-sm fw-bold shadow-sm d-flex align-items-center" onclick="downloadTableImage('${paneId}-table-card', '${z}')">
               <i class="bi bi-camera me-2"></i> Export Table
             </button>
@@ -2230,8 +2280,8 @@
       
       mainContainer.innerHTML = tabsHtml + contentHtml;
       
-      renderAnalyticsCharts(zoneStats, kpi);
-      renderCBESTable(); // Render CBES payload after DOM insertion
+      try { renderAnalyticsCharts(chartStats, kpi); window.chartPerformanceInstance = chartPerformanceInstance; } catch(e) { console.error('Chart render error', e); }
+      try { renderCBESTable(); } catch(e) { console.error('CBES render error', e); } // Render CBES payload after DOM insertion
       initPopovers();    // Re-initialize tooltips for all tabs
     }
 
@@ -2422,7 +2472,6 @@ function renderCBESTable() {
     }
     function renderAnalyticsCharts(zoneStats, globalKpi) {
       let labels = [], compData = [], timeData = [];
-      let compColors = [], timeColors = [];
       
       let sortedZones = Object.keys(zoneStats).sort((a, b) => {
         let compA = zoneStats[a].exp > 0 ? (zoneStats[a].rep / zoneStats[a].exp) : 0;
@@ -2431,21 +2480,16 @@ function renderCBESTable() {
       });
 
       sortedZones.forEach(z => {
-        labels.push(z.replace(" Sub City", "").replace("Hospitals", "Hosp."));
+        const label = z.replace(" Sub City", "").replace(" Woreda", " W.").replace("Hospitals", "Hosp.");
+        labels.push(label);
         let s = zoneStats[z];
-        
         let cVal = s.exp > 0 ? parseFloat(Math.min(100, (s.rep / s.exp) * 100).toFixed(1)) : 0;
         let tVal = s.exp > 0 ? parseFloat(Math.min(100, (s.timely / s.exp) * 100).toFixed(1)) : 0;
-        
         compData.push(cVal);
         timeData.push(tVal);
-        
-        compColors.push(cVal >= 100 ? '#10b981' : (cVal >= 80 ? '#3b82f6' : (cVal >= 50 ? '#f59e0b' : '#ef4444')));
-        timeColors.push(tVal >= 100 ? '#10b981' : (tVal >= 80 ? '#3b82f6' : (tVal >= 50 ? '#f59e0b' : '#ef4444')));
       });
 
       if (chartPerformanceInstance) chartPerformanceInstance.destroy();
-
       const ctxPerf = document.getElementById('performanceChart').getContext('2d');
       
       chartPerformanceInstance = new Chart(ctxPerf, {
@@ -2454,60 +2498,66 @@ function renderCBESTable() {
           labels: labels,
           datasets: [
             {
-              label: 'Completeness %',
+              label: 'Reporting Completeness (%)',
               data: compData,
-              backgroundColor: compColors,
-              borderRadius: 4,
-              maxBarThickness: 20, 
-              barPercentage: 0.5,
-              categoryPercentage: 0.5,
+              backgroundColor: 'rgba(37, 99, 235, 0.82)',
+              borderColor: '#1d4ed8',
+              borderWidth: 1,
+              borderRadius: 5,
+              maxBarThickness: 28,
+              barPercentage: 0.72,
+              categoryPercentage: 0.62,
               datalabels: {
-                color: '#1e293b',
+                color: '#1e3a8a',
                 anchor: 'end',
                 align: 'top',
                 offset: 2,
-                font: { weight: 'bold', size: 10 },
-                formatter: Math.round
+                font: { weight: '700', size: 10 },
+                formatter: (v) => v + '%'
               }
             },
             {
-              label: 'Timeliness %',
+              label: 'Reporting Timeliness (%)',
               data: timeData,
-              backgroundColor: timeColors,
-              borderRadius: 4,
-              maxBarThickness: 20, 
-              barPercentage: 0.5,
-              categoryPercentage: 0.5,
+              backgroundColor: 'rgba(245, 158, 11, 0.82)',
+              borderColor: '#d97706',
+              borderWidth: 1,
+              borderRadius: 5,
+              maxBarThickness: 28,
+              barPercentage: 0.72,
+              categoryPercentage: 0.62,
               datalabels: {
-                color: '#475569',
+                color: '#92400e',
                 anchor: 'end',
                 align: 'top',
                 offset: 2,
-                font: { weight: 'bold', size: 10 },
-                formatter: Math.round
+                font: { weight: '700', size: 10 },
+                formatter: (v) => v + '%'
               }
             }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: 25 } }, 
+          layout: { padding: { top: 24, right: 8, left: 4 } }, 
           interaction: { mode: 'index', intersect: false },
           scales: {
             y: { 
-                beginAtZero: true, max: 120, 
+                beginAtZero: true, max: 115, 
                 grid: { borderDash: [4, 4], color: '#e2e8f0' }, 
                 ticks: { 
-                    font: { size: 11, weight: 'bold' }, stepSize: 20,
-                    callback: function(value) { return value <= 100 ? value : ''; }
-                } 
+                    font: { size: 11, weight: '700' }, stepSize: 20,
+                    callback: function(value) { return value <= 100 ? value + '%' : ''; }
+                },
+                title: { display: true, text: 'Percent (%)', color: '#64748b', font: { size: 11, weight: '700' } }
             },
-            x: { grid: { display: false }, ticks: { font: { size: 10, weight: 'bold' }, maxRotation: 0 } }
+            x: { grid: { display: false }, ticks: { font: { size: 10, weight: '700' }, maxRotation: 0, autoSkip: false } }
           },
           plugins: { 
             legend: { 
+              display: true,
               position: 'top', align: 'center', 
-              labels: { padding: 10, usePointStyle: true, boxWidth: 10, font: { size: 11, weight: 'bold' } } 
+              labels: { padding: 14, usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, color: '#334155', font: { size: 11, weight: '700' } }
             }
           }
         }
