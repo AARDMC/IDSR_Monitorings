@@ -45,9 +45,9 @@
 
     /* HEADER - STICKY TOP (COLORFUL GRADIENT) */
     .top-header {
-      position: sticky; top: 0; z-index: 1000; height: 75px;
+      position: sticky; top: 0; z-index: 1000; min-height: 75px; height: auto;
       padding: 10px 16px;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
       color: #ffffff;
       border-bottom: 1px solid rgba(255,255,255,0.18);
       background:
@@ -91,19 +91,50 @@
 
     .controls-wrapper { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 9px; align-items: center; justify-content: flex-end; }
     .controls-wrapper #weekLabel { color: #e0f2fe !important; font-weight: 600; white-space: nowrap; flex: 0 0 auto; }
+    .menubar-controls { width: 100%; justify-content: space-between; align-items: flex-end; gap: 10px 14px; }
+    .menu-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 12px; flex: 1 1 760px; min-width:0; }
+    .filter-item { display:flex; flex-direction:column; gap:4px; min-width:170px; flex:1 1 180px; max-width:260px; }
+    .filter-label { font-size:.67rem; font-weight:700; color:#dbeafe; text-transform:uppercase; letter-spacing:.05em; display:flex; align-items:center; gap:6px; line-height:1; white-space:nowrap; }
+    .filter-label i { font-size:.72rem; color:#bfdbfe; }
+    .menu-filters .form-select { width:100%; min-width:0; height:34px; font-size:.78rem; }
+    .filter-reset { align-self:flex-end; height:34px; white-space:nowrap; }
+    .menu-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-left:auto; }
+    .menu-meta { width:100%; display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:space-between; align-items:center; font-size:.7rem; color:#dbeafe; padding-top:2px; }
+    .menu-meta span { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+    .menu-meta #drilldownMeta { color:#f0f9ff; font-weight:600; }
+    .menu-meta #syncMeta { color:#bfdbfe; }
+    @media (max-width: 992px) {
+      .menubar-controls { align-items:flex-start; }
+      .menu-actions { width:100%; justify-content:flex-start; margin-left:0; }
+    }
+    @media (max-width: 768px) {
+      .top-header { position: relative; top: auto; }
+      .menu-filters { gap:8px; }
+      .filter-item { min-width:100%; max-width:none; flex:1 1 100%; }
+      .filter-reset { width:100%; justify-content:center; }
+      .menu-actions .btn-refresh, .menu-actions .btn-export { flex:1 1 140px; justify-content:center; }
+      .menu-meta { flex-direction:column; align-items:flex-start; }
+    }
     .top-header .form-select:disabled { opacity: .55; cursor: not-allowed; }
     .sync-pill { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-size:.72rem; font-weight:700; color:#ecfeff; background:rgba(15,23,42,.28); border:1px solid rgba(255,255,255,.28); white-space:nowrap; }
     .sync-pill .dot { width:8px; height:8px; border-radius:50%; background:#34d399; box-shadow:0 0 0 4px rgba(52,211,153,.15); }
     .sync-pill.busy .dot { background:#fbbf24; box-shadow:0 0 0 4px rgba(251,191,36,.16); animation: syncPulse 1s ease-in-out infinite; }
     .sync-pill.error .dot { background:#f87171; box-shadow:0 0 0 4px rgba(248,113,113,.16); }
     @keyframes syncPulse { 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.45);} }
-    .drilldown-bar { position: sticky; top: 75px; z-index: 999; display:none; gap:10px; align-items:center; justify-content:space-between; padding:10px 16px; background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(248,250,252,.94)); border-bottom:1px solid #dbe4f0; backdrop-filter: blur(8px); box-shadow:0 6px 18px rgba(15,23,42,.06); }
-    .drilldown-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; }
-    .drilldown-title { font-size:.76rem; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:.06em; display:flex; align-items:center; gap:8px; }
+    .drilldown-bar { position: relative; top: 0 !important; bottom: auto !important; left: auto; right: auto; z-index: 20; display:none; gap:10px; align-items:flex-start; justify-content:space-between; padding:10px 16px; background:linear-gradient(180deg, rgba(255,255,255,.98), rgba(248,250,252,.96)); border-bottom:1px solid #dbe4f0; box-shadow:0 4px 12px rgba(15,23,42,.04); margin:0; }
+    .drilldown-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; flex:1 1 520px; }
+    .drilldown-title { font-size:.76rem; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:.06em; display:flex; align-items:center; gap:8px; white-space:nowrap; }
     .drilldown-title i { color:var(--primary); }
-    .drilldown-bar .form-select { height:34px; min-width:180px; max-width:280px; background-color:#fff; color:#0f172a; border:1px solid #cbd5e1; }
+    .drilldown-bar .form-select { height:34px; min-width:180px; max-width:280px; background-color:#fff; color:#0f172a; border:1px solid #cbd5e1; flex:1 1 180px; }
     .drilldown-bar .form-select:focus { border-color:#60a5fa; box-shadow:0 0 0 3px rgba(59,130,246,.12); }
-    .drilldown-meta { font-size:.72rem; color:#64748b; font-weight:600; }
+    .drilldown-meta { font-size:.72rem; color:#64748b; font-weight:600; line-height:1.35; }
+    @media (max-width: 768px) {
+      .drilldown-bar { padding:10px 12px; gap:8px; }
+      .drilldown-left { width:100%; gap:8px; }
+      .drilldown-title { width:100%; }
+      .drilldown-bar .form-select { min-width:0; max-width:none; width:100%; flex:1 1 100%; }
+      .drilldown-meta { width:100%; }
+    }
     .btn-refresh { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.42); color:#fff; font-weight:700; font-size:.78rem; padding:6px 12px; border-radius:10px; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(0,0,0,.12); white-space:nowrap; }
     .btn-refresh:hover { background:rgba(255,255,255,.24); color:#fff; border-color:#fff; transform:translateY(-1px); }
     .btn-refresh:disabled { opacity:.7; cursor:progress; transform:none; }
@@ -481,43 +512,50 @@
       </div>
     </div>
     
-    <div class="controls-wrapper">
-      <span id="weekLabel" class="fw-bold" style="font-size: 0.85rem;"></span>
-      <select class="form-select" id="weekDropdown" onchange="selectWeek(this.value)"></select>
-      
-      <select class="form-select" id="subCityFilter" onchange="handleSubCityChange()">
-        <option value="ALL" selected>Region Overview (All Sub Cities)</option>
-      </select>
+    <div class="controls-wrapper menubar-controls">
+      <div class="menu-filters" aria-label="Dashboard filters">
+        <div class="filter-item">
+          <label class="filter-label" for="weekDropdown"><i class="bi bi-calendar-week"></i> Week</label>
+          <select class="form-select" id="weekDropdown" onchange="selectWeek(this.value)"></select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label" for="subCityFilter"><i class="bi bi-geo-alt"></i> Sub City</label>
+          <select class="form-select" id="subCityFilter" onchange="handleSubCityChange()">
+            <option value="ALL" selected>Region Overview (All Sub Cities)</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label" for="woredaFilter"><i class="bi bi-diagram-3"></i> Woreda</label>
+          <select class="form-select" id="woredaFilter" onchange="handleWoredaChange()" disabled>
+            <option value="ALL" selected>All Woredas (select a Sub City)</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label" for="facilityFilter"><i class="bi bi-hospital"></i> Facility</label>
+          <select class="form-select" id="facilityFilter" onchange="handleFacilityChange()" disabled>
+            <option value="ALL" selected>All Facilities (select a Woreda)</option>
+          </select>
+        </div>
+        <button class="btn btn-reset fw-bold d-flex align-items-center filter-reset" type="button" onclick="resetDashboard()" title="Reset Filters & Search">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+        </button>
+      </div>
 
-      <button class="btn btn-reset fw-bold d-flex align-items-center" type="button" onclick="resetDashboard()" title="Reset Filters & Search">
-        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
-      </button>
-
-      <button class="btn btn-refresh" type="button" id="refreshBtn" onclick="manualRefresh()" title="Sync latest data now">
-        <span class="spin" aria-hidden="true"></span><i class="bi bi-arrow-repeat"></i> Refresh
-      </button>
-
-      <button class="btn btn-export d-flex align-items-center fw-bold" type="button" onclick="openExportModal()">
-        <i class="bi bi-cloud-arrow-down-fill me-2"></i> Export Data
-      </button>
-
-      <span class="sync-pill" id="syncPill" title="Background sync status"><span class="dot"></span><span id="syncText">Live sync ready</span></span>
+      <div class="menu-actions">
+        <button class="btn btn-refresh" type="button" id="refreshBtn" onclick="manualRefresh()" title="Sync latest data now">
+          <span class="spin" aria-hidden="true"></span><i class="bi bi-arrow-repeat"></i> Refresh
+        </button>
+        <button class="btn btn-export d-flex align-items-center fw-bold" type="button" onclick="openExportModal()">
+          <i class="bi bi-cloud-arrow-down-fill me-2"></i> Export Data
+        </button>
+        <span class="sync-pill" id="syncPill" title="Background sync status"><span class="dot"></span><span id="syncText">Live sync ready</span></span>
+      </div>
+      <div class="menu-meta" id="drilldownBar">
+        <span id="drilldownMeta"><i class="bi bi-info-circle"></i> Select a sub-city to load woredas and facilities.</span>
+        <span id="syncMeta">Current week loads first; recent weeks sync in background.</span>
+      </div>
     </div>
   </header>
-
-  <div class="drilldown-bar" id="drilldownBar">
-    <div class="drilldown-left">
-      <div class="drilldown-title"><i class="bi bi-funnel-fill"></i> Drill-down filter</div>
-      <select class="form-select" id="woredaFilter" onchange="handleWoredaChange()" disabled>
-        <option value="ALL" selected>All Woredas (select a Sub City)</option>
-      </select>
-      <select class="form-select" id="facilityFilter" onchange="handleFacilityChange()" disabled>
-        <option value="ALL" selected>All Facilities (select a Woreda)</option>
-      </select>
-      <div class="drilldown-meta" id="drilldownMeta">Select a sub-city to load woredas and facilities.</div>
-    </div>
-    <div class="drilldown-meta" id="syncMeta">Current week loads first; recent weeks sync in background.</div>
-  </div>
 
   <div class="kpi-container" id="dashboardKPI" style="display: none;">
     <div class="kpi-row">
@@ -927,7 +965,7 @@
       
       populateWeekDropdownWithDefault();
       
-      document.getElementById('weekLabel').innerHTML = `<i class="bi bi-calendar-event me-1"></i> ${targetEpi.month} ${targetEpi.year}`;
+      const weekLabel = document.getElementById('weekLabel'); if (weekLabel) weekLabel.innerHTML = `<i class=\"bi bi-calendar-event me-1\"></i> ${targetEpi.month} ${targetEpi.year}`;
       document.getElementById('weekDropdown').value = activeWeekNumber;
       
       // Fetch Sub Cities
