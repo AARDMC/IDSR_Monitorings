@@ -45,11 +45,11 @@
 
     /* HEADER - STICKY TOP (COLORFUL GRADIENT) */
     .top-header {
-      position: sticky; top: 0; z-index: 1000; min-height: 75px; height: auto;
-      padding: 10px 16px;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      position: sticky; top: 0; z-index: 1000; min-height: 68px; height: auto;
+      padding: 10px 20px;
+      display: flex; justify-content: space-between; align-items: center; gap: 18px;
       color: #ffffff;
-      border-bottom: 1px solid rgba(255,255,255,0.18);
+      border-bottom: 1px solid rgba(255,255,255,0.16);
       background:
         radial-gradient(1200px 220px at 10% -60%, rgba(255,255,255,0.30), transparent 60%),
         radial-gradient(900px 260px at 90% 150%, rgba(16,185,129,0.55), transparent 62%),
@@ -73,75 +73,76 @@
     }
     @keyframes headerAccent { from { background-position: 0% 0; } to { background-position: 300% 0; } }
 
-    .brand-container { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
+    .brand-container { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-width: 280px; flex: 0 1 420px; }
     .brand-logo {
-      height: 56px; width: auto; object-fit: contain;
-      padding: 5px; border-radius: 12px; background: #ffffff;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+      height: 50px; width: auto; object-fit: contain;
+      padding: 4px; border-radius: 10px; background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
     }
-
+    .brand-text { min-width:0; }
     .brand-title {
-      margin: 0; font-weight: 800; font-size: 1.25rem; color: #ffffff; line-height: 1.15;
-      letter-spacing: -0.4px; text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+      margin: 0; font-weight: 800; font-size: 1.12rem; color: #ffffff; line-height: 1.2;
+      letter-spacing: -0.3px; text-shadow: 0 1px 6px rgba(0,0,0,0.2);
     }
     .brand-subtitle {
-      margin: 0; font-size: 0.72rem; color: #d1fae5; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 1.2px;
+      margin: 3px 0 0; font-size: 0.66rem; color: #d1fae5; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1px;
     }
 
-    .controls-wrapper { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 9px; align-items: center; justify-content: flex-end; }
-    .controls-wrapper #weekLabel { color: #e0f2fe !important; font-weight: 600; white-space: nowrap; flex: 0 0 auto; }
-    .menubar-controls { width: 100%; justify-content: space-between; align-items: flex-end; gap: 10px 14px; }
-    .menu-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 12px; flex: 1 1 760px; min-width:0; }
-    .filter-item { display:flex; flex-direction:column; gap:4px; min-width:170px; flex:1 1 180px; max-width:260px; }
-    .filter-label { font-size:.67rem; font-weight:700; color:#dbeafe; text-transform:uppercase; letter-spacing:.05em; display:flex; align-items:center; gap:6px; line-height:1; white-space:nowrap; }
-    .filter-label i { font-size:.72rem; color:#bfdbfe; }
-    .menu-filters .form-select { width:100%; min-width:0; height:34px; font-size:.78rem; }
-    .filter-reset { align-self:flex-end; height:34px; white-space:nowrap; }
-    .menu-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-left:auto; }
-    .menu-meta { width:100%; display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:space-between; align-items:center; font-size:.7rem; color:#dbeafe; padding-top:2px; }
-    .menu-meta span { display:inline-flex; align-items:center; gap:6px; min-width:0; }
-    .menu-meta #drilldownMeta { color:#f0f9ff; font-weight:600; }
-    .menu-meta #syncMeta { color:#bfdbfe; }
-    @media (max-width: 992px) {
-      .menubar-controls { align-items:flex-start; }
-      .menu-actions { width:100%; justify-content:flex-start; margin-left:0; }
+    .header-controls { position: relative; z-index: 1; display:flex; align-items:flex-end; justify-content:flex-end; gap:12px 16px; flex: 1 1 980px; min-width:0; flex-wrap:wrap; }
+    .filters-panel { display:flex; align-items:flex-end; gap:10px; flex: 1 1 720px; min-width:0; flex-wrap:nowrap; }
+    .filter-item { display:flex; flex-direction:column; gap:4px; min-width:0; flex:1 1 0; }
+    .filter-item-action { flex:0 0 auto; }
+    .filter-label { font-size:0.64rem; font-weight:700; color:#dbeafe; text-transform:uppercase; letter-spacing:0.06em; line-height:1.1; white-space:nowrap; margin:0; }
+    .filter-label-spacer { visibility:hidden; }
+    .top-header .filter-select {
+      width:100%; min-width:0; height:36px;
+      background-color: rgba(255,255,255,0.96);
+      color:#0f172a; border:1px solid rgba(191,219,254,0.75);
+      border-radius:8px; font-size:0.78rem; font-weight:600;
+      padding:0 34px 0 10px; line-height:1.2;
+      box-shadow:none;
+    }
+    .top-header .filter-select:hover { border-color:#ffffff; }
+    .top-header .filter-select:focus { border-color:#93c5fd; box-shadow:0 0 0 3px rgba(147,197,253,.25); }
+    .top-header .filter-select:disabled { opacity:.62; cursor:not-allowed; background-color:rgba(241,245,249,.92); color:#64748b; }
+    .filter-reset { height:36px; padding:0 14px; border-radius:8px; white-space:nowrap; gap:6px; font-size:0.78rem; }
+    .actions-panel { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 0 auto; margin-left:auto; padding-bottom:1px; align-self:flex-end; }
+    .actions-panel .btn-refresh,
+    .actions-panel .btn-export { height:36px; padding:0 14px; border-radius:8px; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+    .actions-panel .btn-export { border:1px solid rgba(255,255,255,0.35); }
+    .sync-pill { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border-radius:999px; font-size:0.72rem; font-weight:700; color:#ecfeff; background:rgba(15,23,42,.22); border:1px solid rgba(255,255,255,.24); white-space:nowrap; }
+    .sync-pill .dot { width:7px; height:7px; border-radius:50%; background:#34d399; box-shadow:0 0 0 3px rgba(52,211,153,.14); flex:0 0 auto; }
+    .sr-status { display:none !important; }
+    @media (max-width: 1280px) {
+      .top-header { align-items:flex-start; }
+      .header-controls { flex:1 1 100%; width:100%; justify-content:flex-start; }
+      .filters-panel { flex:1 1 100%; flex-wrap:wrap; }
+      .filter-item { flex:1 1 180px; min-width:150px; }
+      .filter-item-action { flex:0 0 auto; min-width:110px; }
+      .actions-panel { margin-left:0; width:100%; justify-content:flex-start; flex-wrap:wrap; }
     }
     @media (max-width: 768px) {
-      .top-header { position: relative; top: auto; }
-      .menu-filters { gap:8px; }
-      .filter-item { min-width:100%; max-width:none; flex:1 1 100%; }
+      .top-header { position: relative; top: auto; padding:12px 14px; align-items:stretch; }
+      .brand-container { flex:0 0 auto; width:100%; min-width:0; }
+      .header-controls { flex:0 0 auto; width:100%; gap:10px; flex-direction:column; align-items:stretch; }
+      .filters-panel { flex:0 0 auto; width:100%; flex-wrap:wrap; align-content:flex-start; align-items:flex-start; gap:8px; }
+      .filter-item, .filter-item-action { flex:1 1 100%; min-width:0; max-width:none; }
+      .filter-label-spacer { display:none; }
       .filter-reset { width:100%; justify-content:center; }
-      .menu-actions .btn-refresh, .menu-actions .btn-export { flex:1 1 140px; justify-content:center; }
-      .menu-meta { flex-direction:column; align-items:flex-start; }
+      .actions-panel { width:100%; margin-left:0; flex-wrap:wrap; justify-content:stretch; }
+      .actions-panel .btn-refresh, .actions-panel .btn-export { flex:1 1 140px; justify-content:center; }
+      .sync-pill { width:100%; justify-content:center; }
     }
-    .top-header .form-select:disabled { opacity: .55; cursor: not-allowed; }
-    .sync-pill { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-size:.72rem; font-weight:700; color:#ecfeff; background:rgba(15,23,42,.28); border:1px solid rgba(255,255,255,.28); white-space:nowrap; }
-    .sync-pill .dot { width:8px; height:8px; border-radius:50%; background:#34d399; box-shadow:0 0 0 4px rgba(52,211,153,.15); }
     .sync-pill.busy .dot { background:#fbbf24; box-shadow:0 0 0 4px rgba(251,191,36,.16); animation: syncPulse 1s ease-in-out infinite; }
     .sync-pill.error .dot { background:#f87171; box-shadow:0 0 0 4px rgba(248,113,113,.16); }
     @keyframes syncPulse { 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.45);} }
-    .drilldown-bar { position: relative; top: 0 !important; bottom: auto !important; left: auto; right: auto; z-index: 20; display:none; gap:10px; align-items:flex-start; justify-content:space-between; padding:10px 16px; background:linear-gradient(180deg, rgba(255,255,255,.98), rgba(248,250,252,.96)); border-bottom:1px solid #dbe4f0; box-shadow:0 4px 12px rgba(15,23,42,.04); margin:0; }
-    .drilldown-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; flex:1 1 520px; }
-    .drilldown-title { font-size:.76rem; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:.06em; display:flex; align-items:center; gap:8px; white-space:nowrap; }
-    .drilldown-title i { color:var(--primary); }
-    .drilldown-bar .form-select { height:34px; min-width:180px; max-width:280px; background-color:#fff; color:#0f172a; border:1px solid #cbd5e1; flex:1 1 180px; }
-    .drilldown-bar .form-select:focus { border-color:#60a5fa; box-shadow:0 0 0 3px rgba(59,130,246,.12); }
-    .drilldown-meta { font-size:.72rem; color:#64748b; font-weight:600; line-height:1.35; }
-    @media (max-width: 768px) {
-      .drilldown-bar { padding:10px 12px; gap:8px; }
-      .drilldown-left { width:100%; gap:8px; }
-      .drilldown-title { width:100%; }
-      .drilldown-bar .form-select { min-width:0; max-width:none; width:100%; flex:1 1 100%; }
-      .drilldown-meta { width:100%; }
-    }
     .btn-refresh { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.42); color:#fff; font-weight:700; font-size:.78rem; padding:6px 12px; border-radius:10px; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(0,0,0,.12); white-space:nowrap; }
     .btn-refresh:hover { background:rgba(255,255,255,.24); color:#fff; border-color:#fff; transform:translateY(-1px); }
     .btn-refresh:disabled { opacity:.7; cursor:progress; transform:none; }
     .btn-refresh .spin { display:none; width:14px; height:14px; border-radius:50%; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; animation: spin .8s linear infinite; }
     .btn-refresh.busy .spin { display:inline-block; }
     .btn-refresh.busy .bi { display:none; }
-    @media (max-width: 768px) { .drilldown-bar { top: 126px; padding:8px 10px; } .drilldown-bar .form-select{ min-width:0; width:100%; max-width:none; } .drilldown-left{ width:100%; } }
 
     /* generic form-select base kept for the rest of the app */
     .form-select { 
@@ -400,20 +401,15 @@
     }
 
     @media (max-width: 768px) {
-      .top-header { 
-        position: relative; height: auto; flex-direction: column; 
-        padding: 12px 10px; gap: 10px; text-align: center; 
+      .top-header {
+        position: relative; height: auto; flex-direction: column;
+        padding: 12px 12px; gap: 10px; text-align: left;
       }
-      .brand-container { flex-direction: column; text-align: center; gap: 4px; }
-      .brand-logo { height: 48px; }
-      .brand-title { font-size: 1.1rem; }
-      
-      .controls-wrapper { 
-        display: flex; flex-direction: column; width: 100%; gap: 8px;
-      }
-      .controls-wrapper > * { width: 100% !important; }
-      #weekLabel { text-align: center; display: block; margin-bottom: 4px; }
-      .controls-wrapper select, .controls-wrapper button { font-size: 0.85rem; height: 40px; justify-content: center; }
+      .brand-container { min-width: 0; width: 100%; gap: 10px; }
+      .brand-logo { height: 46px; }
+      .brand-title { font-size: 1rem; line-height: 1.25; }
+      .brand-subtitle { font-size: 0.62rem; letter-spacing: 0.8px; }
+      .header-controls { width: 100%; }
       
       .kpi-container { position: relative; top: auto; padding: 10px; }
       .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -506,53 +502,56 @@
     <div class="header-bg"><span class="header-accent"></span></div>
     <div class="brand-container">
       <img src="https://raw.githubusercontent.com/AARDMC/IDSR_Monitorings/main/Logo%20File%20AA.png" alt="AARDMC Logo" class="brand-logo">
-      <div>
+      <div class="brand-text">
         <h1 class="brand-title">Addis Ababa City PHEM IDSR Monitoring Dashboard</h1>
-        <p class="brand-subtitle">Powered by : Addis Ababa City Data Management Center</p>
+        <p class="brand-subtitle">Powered by Addis Ababa City Data Management Center</p>
       </div>
     </div>
-    
-    <div class="controls-wrapper menubar-controls">
-      <div class="menu-filters" aria-label="Dashboard filters">
+
+    <div class="header-controls" aria-label="Dashboard controls">
+      <div class="filters-panel" aria-label="Filters">
         <div class="filter-item">
-          <label class="filter-label" for="weekDropdown"><i class="bi bi-calendar-week"></i> Week</label>
-          <select class="form-select" id="weekDropdown" onchange="selectWeek(this.value)"></select>
+          <label class="filter-label" for="weekDropdown">Week</label>
+          <select class="form-select filter-select" id="weekDropdown" onchange="selectWeek(this.value)"></select>
         </div>
         <div class="filter-item">
-          <label class="filter-label" for="subCityFilter"><i class="bi bi-geo-alt"></i> Sub City</label>
-          <select class="form-select" id="subCityFilter" onchange="handleSubCityChange()">
+          <label class="filter-label" for="subCityFilter">Sub City</label>
+          <select class="form-select filter-select" id="subCityFilter" onchange="handleSubCityChange()">
             <option value="ALL" selected>Region Overview (All Sub Cities)</option>
           </select>
         </div>
         <div class="filter-item">
-          <label class="filter-label" for="woredaFilter"><i class="bi bi-diagram-3"></i> Woreda</label>
-          <select class="form-select" id="woredaFilter" onchange="handleWoredaChange()" disabled>
-            <option value="ALL" selected>All Woredas (select a Sub City)</option>
+          <label class="filter-label" for="woredaFilter">Woreda</label>
+          <select class="form-select filter-select" id="woredaFilter" onchange="handleWoredaChange()" disabled>
+            <option value="ALL" selected>All Woredas</option>
           </select>
         </div>
         <div class="filter-item">
-          <label class="filter-label" for="facilityFilter"><i class="bi bi-hospital"></i> Facility</label>
-          <select class="form-select" id="facilityFilter" onchange="handleFacilityChange()" disabled>
-            <option value="ALL" selected>All Facilities (select a Woreda)</option>
+          <label class="filter-label" for="facilityFilter">Facility</label>
+          <select class="form-select filter-select" id="facilityFilter" onchange="handleFacilityChange()" disabled>
+            <option value="ALL" selected>All Facilities</option>
           </select>
         </div>
-        <button class="btn btn-reset fw-bold d-flex align-items-center filter-reset" type="button" onclick="resetDashboard()" title="Reset Filters & Search">
-          <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
-        </button>
+        <div class="filter-item filter-item-action">
+          <span class="filter-label filter-label-spacer" aria-hidden="true">Reset</span>
+          <button class="btn btn-reset filter-reset" type="button" onclick="resetDashboard()" title="Reset filters">
+            <i class="bi bi-arrow-counterclockwise"></i><span>Reset</span>
+          </button>
+        </div>
       </div>
 
-      <div class="menu-actions">
-        <button class="btn btn-refresh" type="button" id="refreshBtn" onclick="manualRefresh()" title="Sync latest data now">
-          <span class="spin" aria-hidden="true"></span><i class="bi bi-arrow-repeat"></i> Refresh
+      <div class="actions-panel" aria-label="Actions">
+        <span class="sync-pill" id="syncPill" title="Sync status"><span class="dot" aria-hidden="true"></span><span id="syncText">Live</span></span>
+        <button class="btn btn-refresh" type="button" id="refreshBtn" onclick="manualRefresh()" title="Refresh data">
+          <span class="spin" aria-hidden="true"></span><i class="bi bi-arrow-repeat"></i><span>Refresh</span>
         </button>
-        <button class="btn btn-export d-flex align-items-center fw-bold" type="button" onclick="openExportModal()">
-          <i class="bi bi-cloud-arrow-down-fill me-2"></i> Export Data
+        <button class="btn btn-export" type="button" onclick="openExportModal()" title="Export data">
+          <i class="bi bi-cloud-arrow-down-fill"></i><span>Export Data</span>
         </button>
-        <span class="sync-pill" id="syncPill" title="Background sync status"><span class="dot"></span><span id="syncText">Live sync ready</span></span>
       </div>
-      <div class="menu-meta" id="drilldownBar">
-        <span id="drilldownMeta"><i class="bi bi-info-circle"></i> Select a sub-city to load woredas and facilities.</span>
-        <span id="syncMeta">Current week loads first; recent weeks sync in background.</span>
+      <div id="drilldownBar" class="sr-status" aria-hidden="true">
+        <span id="drilldownMeta"></span>
+        <span id="syncMeta"></span>
       </div>
     </div>
   </header>
@@ -889,10 +888,7 @@
       if(label) label.textContent = text;
       if(pill){ pill.classList.toggle('busy', state === 'busy'); pill.classList.toggle('error', state === 'error'); }
       const meta = document.getElementById('syncMeta');
-      if(meta){
-        const t = lastSyncAt ? lastSyncAt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : 'not yet';
-        meta.textContent = state === 'error' ? ('Sync issue. Showing last available data. Last sync: ' + t) : ('Current week loads first; recent weeks sync in background. Last sync: ' + t);
-      }
+      if(meta){ meta.textContent = ''; }
     }
     function setRefreshBusy(busy){
       const btn = document.getElementById('refreshBtn');
@@ -1237,6 +1233,8 @@
       if(searchInput) searchInput.value = '';
       syncDrilldownControls();
       applyFilters();
+      activeMainTab = 'tab-btn-region';
+      restoreActiveTab();
     }
 
     function handleSubCityChange(){
@@ -1328,7 +1326,7 @@
       const woredas = getAvailableWoredasForSelectedSubCity();
       if(woredaSel){
         const current = selectedWoreda;
-        let html = '<option value="ALL">' + (sub.isAll ? 'All Woredas (select a Sub City)' : 'All Woredas') + '</option>';
+        let html = '<option value="ALL">All Woredas</option>';
         woredas.forEach(w => { html += '<option value="'+escapeHtml(w)+'">'+escapeHtml(w)+'</option>'; });
         woredaSel.innerHTML = html;
         woredaSel.disabled = sub.isAll || woredas.length === 0;
@@ -1338,7 +1336,7 @@
       const facilities = getAvailableFacilitiesForSelection();
       if(facSel){
         const currentF = selectedFacility;
-        let html = '<option value="ALL">' + ((selectedWoreda && selectedWoreda !== 'ALL') ? 'All Facilities' : 'All Facilities (select a Woreda)') + '</option>';
+        let html = '<option value="ALL">All Facilities</option>';
         facilities.forEach(f => { html += '<option value="'+escapeHtml(f)+'">'+escapeHtml(f)+'</option>'; });
         facSel.innerHTML = html;
         facSel.disabled = sub.isAll || !selectedWoreda || selectedWoreda === 'ALL';
@@ -1346,12 +1344,7 @@
         else { facSel.value = 'ALL'; selectedFacility = 'ALL'; }
       }
       const meta = document.getElementById('drilldownMeta');
-      if(meta){
-        if(sub.isAll) meta.textContent = 'Citywide overview: showing all sub-cities. Select a sub-city to view woreda-level completeness and timeliness.';
-        else if(selectedWoreda === 'ALL') meta.textContent = 'Showing ' + sub.text + ': ' + (woredas.length ? (woredas.length + ' woredas loaded. Charts and table updated to woreda-level completeness and timeliness.') : 'no woreda rows found for this period.');
-        else if(selectedFacility === 'ALL') meta.textContent = (facilities.length ? ('Showing ' + selectedWoreda + ': ' + facilities.length + ' facilities available. Select a facility for facility-level detail.') : ('Showing woreda summary for ' + selectedWoreda + '.'));
-        else meta.textContent = 'Showing facility-level detail: ' + selectedFacility + '.';
-      }
+      if(meta){ meta.textContent = ''; }
     }
 
     function parseCsvText(text){
