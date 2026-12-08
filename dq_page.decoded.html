@@ -636,7 +636,7 @@ async function load_(opts={}){
   bgSyncing = true;
   (async ()=>{
     try{
-      setDQSync("busy","Syncing recent weeks in background...");
+      setDQSync("busy","Syncing...");
       const rangeText = await parent.IDSRDQ.csv(USER.id);
       if(rangeText && rangeText.trim()){
         const a = toObjects(parseCSV(firstText));
@@ -662,7 +662,7 @@ async function load_(opts={}){
         $("chk").textContent=ATKEY?`“${ATKEY}” column found · date read for ${fmt(withD)} of ${fmt(DATA.length)} reports, time for ${fmt(withT)}`:"No “at:” column found in the sheet headings";
         initFilters();
         setF({...keep, _preserve:true});
-        setDQSync("idle","Current + recent weeks synced");
+        setDQSync("idle","Synced");
       }
     }catch(e){
       console.warn("DQ background sync failed", e);
