@@ -2014,9 +2014,10 @@
       let woredaStats = {};
       let chartStats = {};
       let kpi = { exp: 0, rep: 0, timely: 0, deaths: 0, rareZero: 0 };
-      const groupByFacility = !!drilledToWoreda;
-      const groupByWoredaForChart = isFiltered && !drilledToWoreda;
       const selectedSubCityLabel = document.getElementById('subCityFilter')?.options[document.getElementById('subCityFilter').selectedIndex]?.text || 'Selected Sub City';
+      const isPhemAdminSelection = /addis ababa.*phem/i.test(selectedSubCityLabel) && !/sub ?city/i.test(selectedSubCityLabel);
+      const groupByFacility = !!drilledToWoreda;
+      const groupByWoredaForChart = isFiltered && !drilledToWoreda && !isPhemAdminSelection;
       const chartTitleEl = document.getElementById('chartMainTitle');
       if(chartTitleEl){
         chartTitleEl.textContent = groupByFacility
