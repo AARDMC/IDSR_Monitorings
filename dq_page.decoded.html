@@ -234,6 +234,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media print{.nav button,.navlink,.filters,.row-tools,.pager,.login,.tabs{display:none!important}.nav{position:static;color:#000;background:none;box-shadow:none}.nav h1{color:#000}.scroll{max-height:none!important;overflow:visible}.card{break-inside:avoid}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
@@ -298,7 +299,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   <label>Woreda<select id="fWoreda"></select></label>
   <label>Disease type<input id="fDisease" list="dlDisease" placeholder="Type to search disease…" autocomplete="off"></label>
   <label>Health facility name<input id="fFac" list="dlFac" placeholder="Type to search facility…" autocomplete="off"></label>
-  <label>Report status<select id="fStatus"></select></label>
+  <label style="display:none">Report status<select id="fStatus"></select></label>
   <button id="reset">Reset filters</button>
 </div>
 <datalist id="dlDisease"></datalist>
@@ -332,16 +333,10 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
       <div class="scroll"><table class="heat" id="heat"></table></div>
     </div>
 
-    <div class="card c12">
-      <h2>Completeness &amp; timeliness explorer</h2>
-      <div class="hint">Completeness = reported ÷ expected · Timeliness = on time ÷ expected · Public/Government hospitals = facilities expected as government hospitals (No_of_Gov_Hosps_expected_by_RHB); they report directly, not under a sub-city. Click a column to sort, a row to filter.</div>
-      <div class="tabs" id="pxTabs"></div>
-      <div class="sum" id="pxSum"></div>
-      <div class="row-tools">
-        <label><input type="checkbox" id="pxOnly"> Only units below 100% (completeness, timeliness or status)</label>
-        <button id="pxExport">⬇ Export CSV</button>
-      </div>
-      <div class="scroll" style="max-height:480px"><table id="px"></table></div>
+    <div class="card c12" id="u5TrendCard">
+      <h2>Weekly trend: priority U5 diseases and conditions</h2>
+      <div class="hint">Total reported cases by epidemiological week for selected priority diseases/conditions among children under 5 years (U5). Each line represents one condition.</div>
+      <div style="height:320px;position:relative"><canvas id="u5TrendChart"></canvas></div>
     </div>
 
     <div class="card c6">
@@ -351,23 +346,9 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
       <div class="bars" id="areas"></div>
     </div>
     <div class="card c6">
-      <h2>Completeness status</h2>
-      <div class="hint">Status recorded on each facility report. Click to filter.</div>
-      <div class="bars" id="byStatus"></div>
-      <h2 style="margin-top:14px">Reports submitted by day</h2>
+      <h2>Reports submitted by day</h2>
       <div class="hint">From the “at:” field. Click a day to filter.</div>
       <div class="bars" id="byDay"></div>
-    </div>
-
-    <div class="card c6">
-      <h2 id="perfTitle">Reporting performance by sub-city</h2>
-      <div class="hint">Completeness = reported ÷ expected sites · Timeliness = on-time ÷ expected. Click a row to filter.</div>
-      <div class="scroll"><table id="perf"></table></div>
-    </div>
-    <div class="card c6">
-      <h2>Reporting by facility type</h2>
-      <div class="hint">Expected vs reported vs on-time. Health posts are not shown — in Addis Ababa they report through their parent health centre.</div>
-      <div class="scroll"><table id="ftype"></table></div>
     </div>
 
     <div class="card c12">
@@ -455,7 +436,7 @@ function useColumns(head){
   set(DX,D.map(x=>({n:x[0],c:x[1],d:x[2]})).concat(DEATH_ONLY.map(x=>({n:x[0],c:null,d:x[1]}))));
   Object.keys(DXBY).forEach(k=>delete DXBY[k]);DX.forEach(x=>DXBY[x.n]=x);
   if(!D.length)throw new Error("The IDSR export has no matching disease headings. Headings found: "+head.slice(0,12).join(", "));
-  const show=(id,on)=>{const c=$(id).closest(".card");if(c)c.hidden=!on};
+  const show=(id,on)=>{const el=$(id); if(!el) return; const c=el.closest(".card"); if(c) c.hidden=!on;};
   show("px",has(E_,R_));show("perf",has(E_,R_));show("ftype",FTYPES.length>0);
   $("fStatus").closest("label").hidden=!has("Completeness Status");
   show("byStatus",has("Completeness Status"));
@@ -918,10 +899,6 @@ function render(){
   if(dx){const m=rows.reduce((s,r)=>s+dxMain(r,dx),0),dd=rows.reduce((s,r)=>s+dxDeaths(r,dx),0);
     K.push([dx.n,fmt(m),`${fmt(crows.length)} facilit${crows.length===1?"y":"ies"} reported${dx.c?" · "+fmt(dd)+" deaths":""}`,false,true])}
   K.push(
-   ["Facilities reported",fmt(rep),`of ${fmt(exp)} expected`],
-   ["Completeness",pct(rep,exp)+"%","reported ÷ expected"],
-   ["Timeliness",pct(ont,exp)+"%",`${fmt(exp-ont)} not on time`],
-   ["Reports completed",pct(rows.filter(r=>isDone(r._status)).length,rows.length)+"%",`${fmt(rows.filter(r=>isDone(r._status)).length)} of ${fmt(rows.length)} reports · status "Completed"`,rows.some(r=>!isDone(r._status))],
    ["Total reported cases",fmt(totalCases),"all tracked diseases"],
    ["Malaria",fmt(dsum("Malaria (confirmed + clinical)")),has("TMSuspected_Fever_Examined")?`${fmt(S(rows,"TMSuspected_Fever_Examined"))} fever cases examined`:""],
    ["Hypertension (new)",fmt(dsum("Hypertension (new)")),""],
@@ -971,32 +948,13 @@ function render(){
   const aItems=[...agg.entries()].map(([n,o])=>({n,v:o.v,z:o.z,w:o.w})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
   bars($("areas"),aItems.slice(0,12).map(i=>({...i,a:A(aLvl==="zone"?"zone":aLvl==="wor"?"woreda":"facility",i.n,{z:i.z,w:i.w}),on:(aLvl==="fac"&&i.n.toLowerCase()===F.facility.toLowerCase())})),{total:aItems.reduce((s,i)=>s+i.v,0),totalLabel:`Total, all ${aLvl==="fac"?"facilities":aLvl==="wor"?"woredas":"sub-cities"}`});
 
-  const pg=new Map();rows.forEach(r=>{const k=aLvl==="fac"?r.Health_Facility:aLvl==="wor"?r.Woreda:r._zone;(pg.get(k)||pg.set(k,[]).get(k)).push(r)});
-  const perfRows=[...pg.entries()].map(([k,zr])=>({z:k,zz:zr[0]._zone,w:zr[0].Woreda,e:S(zr,"All_Total_sites_Expected_by_RHB"),p:S(zr,"All_Total_sites_Reported"),o:S(zr,"All_Total_sites_Reported_Ontime"),n:zr.length,d:zr.filter(x=>isDone(x._status)).length}))
-    .sort((a,b)=>aLvl==="zone"?a.z.localeCompare(b.z):(pct(a.p,a.e)-pct(b.p,b.e))||a.z.localeCompare(b.z));
-  const pLabel={fac:"Facility",wor:"Woreda",zone:"Sub-city"}[aLvl];
-  $("perfTitle").textContent=`Reporting performance by ${pLabel.toLowerCase()}`;
-  const tp=perfRows.reduce((a,r)=>({e:a.e+r.e,p:a.p+r.p,o:a.o+r.o,n:a.n+r.n,d:a.d+r.d}),{e:0,p:0,o:0,n:0,d:0});
-  const pc=v=>`style="color:${cl(v)};font-weight:600"`;
-  $("perf").innerHTML=`<thead><tr><th class="l">${pLabel}</th><th>Expected</th><th>Reported</th><th>On time</th><th>Complete</th><th>Timely</th><th>Status completed</th></tr></thead><tbody>`+
-    (perfRows.length?perfRows.map(r=>`<tr class="clk" ${A(aLvl==="zone"?"zone":aLvl==="wor"?"woreda":"facility",r.z,{z:r.zz,w:r.w})}><td class="l">${esc(r.z)}</td><td>${fmt(r.e)}</td><td>${fmt(r.p)}</td><td>${fmt(r.o)}</td><td ${pc(pct(r.p,r.e))}>${pct(r.p,r.e)}%</td><td ${pc(pct(r.o,r.e))}>${pct(r.o,r.e)}%</td><td ${pc(pct(r.d,r.n))} data-tip="${fmt(r.d)} of ${fmt(r.n)} reports have status Completed">${pct(r.d,r.n)}%</td></tr>`).join(""):`<tr><td class="l" colspan="7"><div class="empty">No data for this selection</div></td></tr>`)+
-    `</tbody><tfoot><tr><td class="l">Total</td><td>${fmt(tp.e)}</td><td>${fmt(tp.p)}</td><td>${fmt(tp.o)}</td><td ${pc(pct(tp.p,tp.e))}>${pct(tp.p,tp.e)}%</td><td ${pc(pct(tp.o,tp.e))}>${pct(tp.o,tp.e)}%</td><td ${pc(pct(tp.d,tp.n))}>${pct(tp.d,tp.n)}%</td></tr></tfoot>`;
-
-  const ft=FTYPES.map(([n,k])=>({n,e:S(rows,`No_of_${k}_expected_by_RHB`),p:S(rows,`No_of_${k}_Reported`),o:S(rows,`No_of_${k}_Reported_Ontime`)}));
-  const fe=S(rows,"All_Total_sites_Expected_by_RHB"),fp=S(rows,"All_Total_sites_Reported"),fo=S(rows,"All_Total_sites_Reported_Ontime");
-  $("ftype").innerHTML=`<thead><tr><th class="l">Facility type</th><th>Expected</th><th>Reported</th><th>On time</th><th>Timely</th></tr></thead><tbody>`+
-    ft.map(x=>`<tr><td class="l">${x.n}</td><td>${fmt(x.e)}</td><td>${fmt(x.p)}</td><td>${fmt(x.o)}</td><td>${x.e?pct(x.o,x.e)+"%":"–"}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td class="l">Total</td><td>${fmt(fe)}</td><td>${fmt(fp)}</td><td>${fmt(fo)}</td><td>${fe?pct(fo,fe)+"%":"–"}</td></tr></tfoot>`;
-
-  const stc={};rows.forEach(r=>stc[r._status]=(stc[r._status]||0)+1);
-  bars($("byStatus"),Object.entries(stc).sort((a,b)=>b[1]-a[1]).map(([n,v])=>({n,v,s:pct(v,rows.length)+"% of reports",a:A("status",n),on:n===F.status})),{total:rows.length,totalLabel:"Total reports"});
   const days={};let noDay=0;rows.forEach(r=>{if(r._atDate)days[r._atDate]=(days[r._atDate]||0)+1;else noDay++});
   const dItems=Object.entries(days).sort().map(([d,v])=>({n:fmtDay(d),v,a:A("day",d),on:d===F.day}));
   if(noDay)dItems.push({n:"Time not recorded",v:noDay});
   bars($("byDay"),dItems,{total:rows.length,totalLabel:"Total reports"});
 
   renderTable(rows,crows);
-  renderPerfX(rows);
+  renderU5Trend();
 }
 
 /* ---------------- disease x facility list ---------------- */
@@ -1048,34 +1006,51 @@ function pxBuild(rows){
   });
   return Object.values(g).map(o=>({...o,c:pct(o.p,o.e),t:pct(o.o,o.e),s:pct(o.d,o.n)}));
 }
-function renderPerfX(rows){
-  const levels=USER.admin?["Sub-city","Woreda","Facility","Hospitals"]:["Woreda","Facility"];
-  if(!levels.includes(pxLevel))pxLevel=levels[0];
-  const lname={Hospitals:"Public/Government hospitals"};
-  $("pxTabs").innerHTML=levels.map(n=>`<button class="${n===pxLevel?"on":""}" data-k="${n}">${lname[n]||n}</button>`).join("");
-  $("pxTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{pxLevel=b.dataset.k;renderPerfX(sel())});
-  const all=pxBuild(rows);
-  const E=all.reduce((s,o)=>s+o.e,0),P=all.reduce((s,o)=>s+o.p,0),O=all.reduce((s,o)=>s+o.o,0),N=all.reduce((s,o)=>s+o.n,0),Dn=all.reduce((s,o)=>s+o.d,0);
-  const full=all.filter(o=>o.c>=100&&o.t>=100&&o.s>=100).length;
-  const unit={"Sub-city":"sub-cities",Woreda:"woredas",Facility:"facilities",Hospitals:"public/government hospitals"}[pxLevel];
-  $("pxSum").innerHTML=`<span><b>${fmt(all.length)}</b> ${unit}</span><span>Completeness <b style="color:${cl(pct(P,E))}">${pct(P,E)}%</b></span><span>Timeliness <b style="color:${cl(pct(O,E))}">${pct(O,E)}%</b></span><span>Status completed <b style="color:${cl(pct(Dn,N))}">${pct(Dn,N)}%</b></span><span><b>${fmt(full)}</b> of ${fmt(all.length)} at 100% on all three</span>`;
-  const only=$("pxOnly").checked;
-  pxList=all.filter(o=>!only||o.c<100||o.t<100||o.s<100);
-  const strKeys=["name","z","w"];
-  pxList.sort((a,b)=>{const x=strKeys.includes(pxSort)?String(a[pxSort]).localeCompare(String(b[pxSort])):a[pxSort]-b[pxSort];return (x||a.name.localeCompare(b.name))*pxDir});
-  const nameLbl={"Sub-city":"Sub-city / group",Woreda:"Woreda",Facility:"Health facility",Hospitals:"Hospital"}[pxLevel];
-  const cols=[[nameLbl,"name",1],...(pxLevel==="Woreda"&&USER.admin?[["Sub-city","z",1]]:[]),...((pxLevel==="Facility"||pxLevel==="Hospitals")?[["Woreda","w",1]]:[]),["Reports","n"],["Expected","e"],["Reported","p"],["On time","o"],["Completeness","c"],["Timeliness","t"],["Status completed","s"]];
-  const act=o=>pxLevel==="Sub-city"?A("zone",o.z):pxLevel==="Woreda"?A("woreda",o.name,{z:o.z}):A("facility",o.name,{z:o.z,w:o.w});
-  const tot={n:N,e:E,p:P,o:O,c:pct(P,E),t:pct(O,E),s:pct(Dn,N)};
-  $("px").innerHTML=`<thead><tr>${cols.map(c=>`<th class="${c[2]?"l":""}" data-k="${c[1]}">${c[0]}${pxSort===c[1]?(pxDir>0?" ▴":" ▾"):""}</th>`).join("")}</tr></thead><tbody>`+
-    (pxList.length?pxList.map(o=>`<tr class="clk" ${act(o)}>${cols.map(c=>c[1]==="c"||c[1]==="t"||c[1]==="s"?pxCell(o[c[1]]):c[2]?`<td class="l">${esc(o[c[1]])}</td>`:`<td>${fmt(o[c[1]])}</td>`).join("")}</tr>`).join(""):`<tr><td class="l" colspan="${cols.length}"><div class="empty">${only?"Everything is at 100%.":pxLevel==="Hospitals"&&F.zone&&F.zone!==OTHER_ZONE?"Public/Government hospitals are not listed under a sub-city. Set the sub-city filter to All.":"No data for this selection"}</div></td></tr>`)+
-    `</tbody><tfoot><tr>${cols.map((c,i)=>i===0?`<td class="l">Total</td>`:["n","e","p","o"].includes(c[1])?`<td>${fmt(tot[c[1]])}</td>`:["c","t","s"].includes(c[1])?pxCell(tot[c[1]]):"<td></td>").join("")}</tr></tfoot>`;
-  $("px").querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;pxDir=pxSort===k?-pxDir:1;pxSort=k;renderPerfX(sel())});
-}
-$("pxOnly").onchange=()=>renderPerfX(sel());
-$("pxExport").onclick=()=>download(`idsr_${pxLevel.toLowerCase()}_performance.csv`,
-  [csvLine(["Level","Name","Sub-city","Woreda","Reports","Expected","Reported","On time","Completeness %","Timeliness %","Status completed %"])].concat(pxList.map(o=>csvLine([pxLevel,o.name,o.z,o.w,o.n,o.e,o.p,o.o,o.c,o.t,o.s]))));
 
+let u5TrendChart=null;
+function renderU5Trend(){
+  const canvas = document.getElementById('u5TrendChart');
+  if(!canvas || typeof Chart==='undefined') return;
+  const rows = base().filter(r=>String(r._year)===F.year && (!F.status||r._status===F.status) && (!F.day||r._atDate===F.day) && facMatch(r));
+  const diseases = [
+    {label:'Malaria', col:'Total_Malaria_Confirmed_and_Clinical', color:'#dc2626', bg:'rgba(220,38,38,0.10)'},
+    {label:'Relapsing Fever', col:'Relapsing_fever_total_Cases', color:'#d97706', bg:'rgba(217,119,6,0.10)'},
+    {label:'Diarrhea (U5)', col:'Diarrhea_with_dehydration_U5_Total_Cases', color:'#0284c7', bg:'rgba(2,132,199,0.10)'},
+    {label:'Severe Pneumonia (U5)', col:'Sever_pneumonia_in_children_U5_Total_Cases', color:'#7c3aed', bg:'rgba(124,58,237,0.10)'}
+  ];
+  const weekSet = [...new Set(rows.map(r=>num(r.Epi_Week)).filter(w=>w>0))].sort((a,b)=>a-b);
+  const labels = weekSet.map(w=>'W'+w);
+  const datasets = diseases.map(d=>({
+    label:d.label,
+    data:weekSet.map(w=>rows.filter(r=>num(r.Epi_Week)===w).reduce((s,r)=>s+num(r[d.col]),0)),
+    borderColor:d.color,
+    backgroundColor:d.bg,
+    tension:0.3,
+    fill:false,
+    pointRadius:3,
+    pointHoverRadius:5,
+    borderWidth:2
+  }));
+  if(u5TrendChart){ u5TrendChart.destroy(); }
+  u5TrendChart = new Chart(canvas.getContext('2d'), {
+    type:'line',
+    data:{labels, datasets},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{
+        legend:{position:'bottom'},
+        tooltip:{callbacks:{title:(items)=>items.length?('Epidemiological Week '+String(items[0].label).replace('W','')):''}}
+      },
+      scales:{
+        x:{title:{display:true,text:'Epidemiological Week'}},
+        y:{beginAtZero:true,title:{display:true,text:'Total reported cases'},ticks:{precision:0}}
+      }
+    }
+  });
+}
+function renderPerfX(rows){ /* removed: completeness/timeliness explorer */ }
 /* ---------------- facility table ---------------- */
 const COLS=[["Sub-city","_zone",1],["Woreda","Woreda",1],["Facility","Health_Facility",1],["Malaria","Total_Malaria_Confirmed_and_Clinical"],["Hypert.","Hypertention_new_Total_Cases"],["Diabetes","Diabetic_Mellitus_new_Total_Cases"],["Pneum. U5","Sever_pneumonia_in_children_U5_Total_Cases"],["Total cases","_tot"],["Deaths","_death"],["Status","_status",1],["Timely %","_timely"],["Submitted (at:)","_at",1,"_ts"],["By","Completed by:",1]];
 let tblRows=[],tblCols=COLS;
