@@ -1136,16 +1136,6 @@ async function downloadSourceExcel(){
       const ws=XLSX.utils.aoa_to_sheet([RAWHEAD,...rows]);
       ws["!cols"]=RAWHEAD.map(h=>({wch:Math.min(40,Math.max(10,String(h).length+2))}));
       const wb2=XLSX.utils.book_new();
-      const info=[
-        ["Dashboard","Addis Ababa City PHEM IDSR Data Quality Monitoring Dashboard"],
-        ["Source",SOURCE],
-        ["Exported (local time)",new Date().toLocaleString()],
-        ["Signed in as",USER.admin?"Addis Ababa PHEM (all sub-cities)":USER.sub],
-        ["Rows in this file",rows.length],
-        ["Columns",RAWHEAD.length],
-        ["Note","Raw, unmodified rows from the IDSR export. No dashboard calculations are applied."]
-      ];
-      XLSX.utils.book_append_sheet(wb2,XLSX.utils.aoa_to_sheet(info),"About");
       XLSX.utils.book_append_sheet(wb2,ws,"Source");
       XLSX.writeFile(wb2,name,{bookType:"xlsx",compression:true});
     }catch(e){
